@@ -12,6 +12,7 @@ import { useAccount } from "@/features/auth/hooks";
 import { useFilters } from "@/hooks/useFilters";
 import type { Filters } from "@/lib/api";
 import { human } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { SearchInput, FilterBar, FormField } from "@/components/forms";
 import { PermissionGuard } from "@/components/navigation/guards";
@@ -35,6 +36,7 @@ export function ResourcePage<P extends PageSpec>({
 }: Props<P>) {
   const account = useAccount(),
     { id } = useParams();
+  const { t } = useLanguage();
   const [open, set] = useState(false),
     [selected, select] = useState<Row>();
   const fixed = options.status?.[page.path];
@@ -58,7 +60,7 @@ export function ResourcePage<P extends PageSpec>({
         {to ? (
           <Button asChild>
             <Link to={to}>
-              {action}
+              {t(action ?? "")}
               <ArrowRight />
             </Link>
           </Button>
@@ -68,7 +70,7 @@ export function ResourcePage<P extends PageSpec>({
             <PermissionGuard resource={page.resource}>
               <Button disabled={!Form} onClick={() => set(true)}>
                 {Form && <Plus />}
-                {action}
+                {t(action)}
                 {!Form && " · Planned"}
               </Button>
             </PermissionGuard>
@@ -112,14 +114,18 @@ export function ResourcePage<P extends PageSpec>({
         <>
           {!standalone && !id && (
             <FilterBar>
-              <SearchInput value={filters.q} onChange={(q) => update({ q })} />
+              <SearchInput
+                placeholder={t("Search records")}
+                value={filters.q}
+                onChange={(q) => update({ q })}
+              />
               {!fixed && (
                 <select
                   aria-label="Status"
                   value={filters.status}
                   onChange={(e) => update({ status: e.target.value })}
                 >
-                  <option value="">All statuses</option>
+                  <option value="">{t("All statuses")}</option>
                   {meta.statuses?.map((s) => (
                     <option key={s} value={s}>
                       {human(s)}
@@ -137,9 +143,9 @@ export function ResourcePage<P extends PageSpec>({
                   })
                 }
               >
-                <option value="createdAt">Newest first</option>
-                <option value="title">Name A–Z</option>
-                <option value="status">Status</option>
+                <option value="createdAt">{t("Newest first")}</option>
+                <option value="title">{t("Name A–Z")}</option>
+                <option value="status">{t("Status")}</option>
               </select>
             </FilterBar>
           )}

@@ -1,14 +1,16 @@
 import type { Row } from "@agriflow/shared";
 import { Link, useNavigate } from "react-router-dom";
 import { display, cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import { StatusBadge } from "./display";
 import { Button } from "@/components/ui/button";
 export function Facts({ row, columns }: { row: Row; columns: string[] }) {
+  const { t } = useLanguage();
   return (
     <dl className="grid gap-3">
       {columns.map((c) => (
         <div key={c} className="flex gap-3 justify-between items-center">
-          <dt className="text-secondary">{c}</dt>
+          <dt className="text-secondary">{t(c)}</dt>
           <dd className="text-right break-words min-w-0">{cell(row, c)}</dd>
         </div>
       ))}
@@ -35,6 +37,7 @@ export function DataTable({
   onSelect?: (row: Row) => void;
 }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const clickable = Boolean(detail || onSelect);
   function openRow(r: Row, target: EventTarget | null) {
     if (
@@ -72,7 +75,7 @@ export function DataTable({
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c}>{c}</th>
+                <th key={c}>{t(c)}</th>
               ))}
             </tr>
           </thead>

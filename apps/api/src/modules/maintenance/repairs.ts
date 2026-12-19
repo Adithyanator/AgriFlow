@@ -259,6 +259,12 @@ export const transition = z.discriminatedUnion("action", [
   z.strictObject({
     key: id,
     taskId: id,
+    action: z.literal("rework"),
+    notes: note,
+  }),
+  z.strictObject({
+    key: id,
+    taskId: id,
     action: z.literal("verify"),
     cost: amount,
     notes: note,
@@ -299,6 +305,16 @@ repairs.post(
       await tx.repairTask.update({
         where: { id: t.id },
         data: { status: "DONE", notes: p.notes },
+      });
+    } else if (p.action === "rework") {
+      owner(actor);
+      ensure(
+        t.status === "DONE",
+        "Mechanic completion required before requesting rework.",
+      );
+      await tx.repairTask.update({
+        where: { id: t.id },
+        data: { status: "IN_PROGRESS", notes: p.notes },
       });
     } else {
       owner(actor);

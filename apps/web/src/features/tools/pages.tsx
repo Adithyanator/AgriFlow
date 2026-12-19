@@ -80,15 +80,23 @@ export function Page({ page }: { page: FeaturePage }) {
                   )}
                   <div className="grid sm:grid-cols-2 gap-3">
                     {d.tools.map((t) => (
-                      <div
-                        key={t.id}
-                        className="panel p-4 flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <strong className="text-foreground">{t.code}</strong>
-                          <p className="muted">{t.name}</p>
+                      <div key={t.id} className="panel p-4 stack gap-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <strong className="text-foreground">
+                              {t.code}
+                            </strong>
+                            <p className="muted">{t.name}</p>
+                          </div>
+                          <StatusBadge status={t.status} />
                         </div>
-                        <StatusBadge status={t.status} />
+                        {owner && t.status === "REPAIR" && (
+                          <Action
+                            title="Clear for service"
+                            path={"tools/" + t.id + "/clear"}
+                            fields={[["notes", "Repair verification notes"]]}
+                          />
+                        )}
                       </div>
                     ))}
                   </div>

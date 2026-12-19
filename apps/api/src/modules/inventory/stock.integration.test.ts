@@ -97,6 +97,22 @@ it.skipIf(process.env.RUN_DB_TESTS !== "true")(
         .send({
           key: randomUUID(),
           taskId,
+          action: "rework",
+          notes: "Leak still visible, tighten seal",
+        })
+        .expect(200);
+      expect(
+        (await db.repairTask.findUniqueOrThrow({ where: { id: taskId } }))
+          .status,
+      ).toBe("IN_PROGRESS");
+      await task("submit", { notes: "Seal tightened and rechecked" }).expect(
+        200,
+      );
+      await owner
+        .post(base + "maintenance/task")
+        .send({
+          key: randomUUID(),
+          taskId,
           action: "verify",
           notes: "Pressure tested",
           cost: "100",
