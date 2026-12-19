@@ -3,8 +3,8 @@
 |---|---|---|
 | P0.2 | Integrated | Fleet on main |
 | P0.3 | Integrated | 136 passed, lint, types, build and desktop/mobile invoice checks passed. Reviewed 93f7630. Keep core binding and validate at issue per coordination. Original work preserved in 45d313e. |
-| P0.4 | Tested | Local verification after reconciliation included 158 PostgreSQL-enabled tests and refreshed desktop/mobile routes.  Cash/externally received UPI receipts, locked allocations, stable receipt UUIDs, idempotent retries, audit, scoped Khata, village totals, credit dates, in-app reminders and printable statements. 157 PostgreSQL-enabled tests passed; lint, typecheck and build passed. Chrome at 1440px and 390px verified payment submission with persisted allocations and payment/Khata/deposit screens without horizontal overflow or error alerts. Deposits show persisted liabilities/refunds; checkout, deductions and refund mutations remain P1.3. |
-| P0.5 | Pending | Owner dashboard |
+| P0.4 | Integrated | Local verification after reconciliation included 158 PostgreSQL-enabled tests and refreshed desktop/mobile routes.  Cash/externally received UPI receipts, locked allocations, stable receipt UUIDs, idempotent retries, audit, scoped Khata, village totals, credit dates, in-app reminders and printable statements. 157 PostgreSQL-enabled tests passed; lint, typecheck and build passed. Chrome at 1440px and 390px verified payment submission with persisted allocations and payment/Khata/deposit screens without horizontal overflow or error alerts. Deposits show persisted liabilities/refunds; checkout, deductions and refund mutations remain P1.3. |
+| P0.5 | Tested | Dashboard overview and India date boundaries. 160 tests passed with PostgreSQL. Chrome refresh at 1440px and 390px. Period income and costs use issued subtotals, posted receipts, fuel and Expense. Live balances and fleet counts are separate. Remaining work includes trend charts, fully filtered links, payroll and parts attribution. |
 | P1.1 | Pending | Maintenance |
 | P1.2 | Pending | Inventory |
 | P1.3 | Pending | Tools |
