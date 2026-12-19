@@ -10,6 +10,7 @@ import { money, billDate } from "../finance/invoice-display";
 import type { FeaturePage } from "./types";
 type Overview = {
   capacity: number;
+  trend: { month: string; earned: string; cost: string }[];
   metrics: Record<string, string | number>;
   rows: {
     id: string;
@@ -153,15 +154,27 @@ export function Page({ page }: { page: FeaturePage }) {
             ),
           )}
           <div className="grid lg:grid-cols-2 gap-4">
+            <Bars
+              title="Monthly rental income"
+              items={Object.fromEntries(
+                data.trend.map((t) => [t.month, t.earned]),
+              )}
+            />
+            <Bars
+              title="Monthly expenses"
+              items={Object.fromEntries(
+                data.trend.map((t) => [t.month, t.cost]),
+              )}
+            />
             <Bars title="Current village balances" items={data.villages} />
             <Bars title="Receipts by method" items={data.methods} />
           </div>
           <section className="panel p-5 stack gap-3">
             <h2>Machine contribution</h2>
             <p>
-              Revenue excludes tax. Costs include fuel and recorded expenses.
-              Utilization uses billable hours divided by {data.capacity}{" "}
-              calendar hours per active machine.
+              Revenue excludes tax. Costs include fuel, approved wages and
+              recorded expenses. Utilization uses billable hours divided by{" "}
+              {data.capacity} calendar hours per active machine.
             </p>
             {!data.rows.length && <p>No powered machines registered.</p>}
             {data.rows.map((r) => (
