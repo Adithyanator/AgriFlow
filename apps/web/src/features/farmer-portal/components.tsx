@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { FeatureOptions, PageSpec } from "@/config/pages";
 import type { Row } from "@agriflow/shared";
-import { CheckCircle2, Circle, Plus } from "lucide-react";
+import { Bell, CheckCircle2, Circle, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -36,14 +37,18 @@ type BookingOptions = {
     receivedAt: string;
     requestedDate: string | null;
     notes: string | null;
+    fieldId: string | null;
+    serviceId: string | null;
     requestedField: { name: string } | null;
     requestedService: { name: string } | null;
+    booking_enquiry: { id: string; status: string } | null;
   }[];
 };
 
 function FarmerRequestBox() {
   const cache = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [fieldId, setFieldId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [requestedDate, setRequestedDate] = useState("");
@@ -52,23 +57,48 @@ function FarmerRequestBox() {
     queryKey: ["farmer-booking-options"],
     queryFn: () => api<BookingOptions>("farmer-portal/booking-options"),
   });
+  const resetForm = () => {
+    setEditingId(null);
+    setFieldId("");
+    setServiceId("");
+    setRequestedDate("");
+    setNotes("");
+    setOpen(false);
+  };
   const submit = useMutation({
     mutationFn: () =>
-      api<{ id: string; message: string }>("farmer-portal/requests", {
-        fieldId,
-        serviceId,
-        ...(requestedDate ? { requestedDate } : {}),
-        notes: notes.trim(),
-      }),
+      api<{ id: string; message?: string }>(
+        editingId
+          ? "farmer-portal/requests/" + editingId
+          : "farmer-portal/requests",
+        {
+          fieldId,
+          serviceId,
+          ...(requestedDate ? { requestedDate } : {}),
+          notes: notes.trim(),
+        },
+        editingId ? "PATCH" : "POST",
+      ),
     onSuccess: async (res) => {
-      toast.success(res.data.message);
-      setFieldId("");
-      setServiceId("");
-      setRequestedDate("");
-      setNotes("");
-      setOpen(false);
+      toast.success(
+        res.data.message ??
+          (editingId ? "Booking request updated" : "Booking request submitted"),
+      );
+      resetForm();
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["farmer-booking-options"] }),
+        cache.invalidateQueries({ queryKey: ["unread"] }),
+      ]);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      api("farmer-portal/requests/" + id, undefined, "DELETE"),
+    onSuccess: async () => {
+      toast.success("Booking request deleted");
       await cache.invalidateQueries({ queryKey: ["farmer-booking-options"] });
     },
+    onError: (err) => toast.error(err.message),
   });
   const opt = optionsQuery.data?.data;
   return (
@@ -78,10 +108,24 @@ function FarmerRequestBox() {
           <p className="eyebrow text-accent">नई बुकिंग · Request Service</p>
           <h2 className="text-base mt-0.5">Need a machine for your field?</h2>
         </div>
-        <Button type="button" onClick={() => setOpen((v) => !v)}>
-          <Plus size={16} />
-          {open ? "Close form" : "Request booking"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/notifications">
+              <Bell size={16} />
+              Notifications
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              if (open) resetForm();
+              else setOpen(true);
+            }}
+          >
+            <Plus size={16} />
+            {open ? "Close form" : "Request booking"}
+          </Button>
+        </div>
       </div>
       {open && (
         <form
@@ -141,9 +185,18 @@ function FarmerRequestBox() {
               {submit.error.message}
             </p>
           )}
-          <div className="sm:col-span-2 flex justify-end">
+          <div className="sm:col-span-2 flex justify-end gap-2">
+            {editingId && (
+              <Button type="button" variant="outline" onClick={resetForm}>
+                Cancel edit
+              </Button>
+            )}
             <Button disabled={submit.isPending}>
-              {submit.isPending ? "Sending…" : "Submit booking request"}
+              {submit.isPending
+                ? "Saving…"
+                : editingId
+                  ? "Save changes"
+                  : "Submit booking request"}
             </Button>
           </div>
         </form>
@@ -151,27 +204,74 @@ function FarmerRequestBox() {
       {!!opt?.requests.length && (
         <div className="border-t pt-3 grid gap-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-secondary">
-            Submitted requests
+            My rental requests &amp; updates
           </p>
-          {opt.requests.slice(0, 3).map((r) => (
-            <div
-              key={r.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-sm border"
-            >
-              <div>
-                <strong>
-                  {r.requestedService?.name ?? "Service request"}
-                </strong>
-                {r.requestedField ? " · " + r.requestedField.name : ""}
-                {r.notes && (
-                  <span className="block text-xs text-secondary">
-                    {r.notes}
-                  </span>
-                )}
+          {opt.requests.map((r) => {
+            const canModify = r.status === "PENDING" && !r.booking_enquiry;
+            return (
+              <div
+                key={r.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-background px-3 py-2.5 text-sm border"
+              >
+                <div className="min-w-0">
+                  <strong>
+                    {r.requestedService?.name ?? "Service request"}
+                  </strong>
+                  {r.requestedField ? " · " + r.requestedField.name : ""}
+                  {r.requestedDate && (
+                    <span className="text-xs text-secondary">
+                      {" "}
+                      · For{" "}
+                      {new Date(r.requestedDate).toLocaleDateString("en-IN")}
+                    </span>
+                  )}
+                  {r.notes && (
+                    <span className="block text-xs text-secondary">
+                      {r.notes}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <StatusBadge
+                    status={r.booking_enquiry ? r.booking_enquiry.status : r.status}
+                  />
+                  {canModify && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setEditingId(r.id);
+                          setFieldId(r.fieldId ?? "");
+                          setServiceId(r.serviceId ?? "");
+                          setRequestedDate(
+                            r.requestedDate ? r.requestedDate.slice(0, 10) : "",
+                          );
+                          setNotes(r.notes ?? "");
+                          setOpen(true);
+                        }}
+                      >
+                        <Pencil size={14} />
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={remove.isPending}
+                        onClick={() => {
+                          if (window.confirm("Delete this pending request?"))
+                            remove.mutate(r.id);
+                        }}
+                      >
+                        <Trash2 size={14} />
+                        Delete
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
-              <StatusBadge status={r.status} />
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

@@ -53,7 +53,35 @@ it.skipIf(process.env.RUN_DB_TESTS !== "true")(
       expect(
         list.body.data.some((r: { id: string }) => r.id === enquiryId),
       ).toBe(true);
+
+      await farmerAgent
+        .patch("/api/v1/farmer-portal/requests/" + enquiryId)
+        .send({
+          fieldId,
+          serviceId,
+          requestedDate: "2026-12-26",
+          notes: "Updated: afternoon tilling preferred",
+        })
+        .expect(200);
+
+      await farmerAgent
+        .delete("/api/v1/farmer-portal/requests/" + enquiryId)
+        .expect(200);
+
+      const afterDelete = await dispatcherAgent
+        .get("/api/v1/requests")
+        .expect(200);
+      expect(
+        afterDelete.body.data.some((r: { id: string }) => r.id === enquiryId),
+      ).toBe(false);
     } finally {
+      await db.notification.deleteMany({
+        where: {
+          title: {
+            in: ["Booking request submitted", "New farmer booking request"],
+          },
+        },
+      });
       await db.enquiry.deleteMany({ where: { id: enquiryId } });
     }
   },

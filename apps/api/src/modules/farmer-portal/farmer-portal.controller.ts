@@ -41,9 +41,17 @@ export const bookingOptions: RequestHandler = async (_req, res) => {
     }),
     db.enquiry.findMany({
       where: { farmerId: farmer.id },
-      include: {
+      select: {
+        id: true,
+        status: true,
+        receivedAt: true,
+        requestedDate: true,
+        notes: true,
+        fieldId: true,
+        serviceId: true,
         requestedField: { select: { name: true } },
         requestedService: { select: { name: true } },
+        booking_enquiry: { select: { id: true, status: true } },
       },
       orderBy: { receivedAt: "desc" },
       take: 10,
@@ -77,22 +85,43 @@ export const createRequest: RequestHandler = async (req, res) => {
     where: { id: input.serviceId },
   });
   if (!service) throw new HttpError(404, "NOT_FOUND", "Service not found.");
-  const record = await db.enquiry.create({
-    data: {
-      farmerId: farmer.id,
-      villageId: farmer.villageId,
-      fieldId: field.id,
-      serviceId: service.id,
-      contactName: farmer.name,
-      phone: farmer.phone,
-      source: "CALL",
-      receivedAt: new Date(),
-      capturedById: res.locals.account.id,
-      requestedDate: input.requestedDate
-        ? new Date(input.requestedDate + "T03:30:00Z")
-        : undefined,
-      notes: input.notes,
-    },
+  const record = await db.$transaction(async (tx) => {
+    const enquiry = await tx.enquiry.create({
+      data: {
+        farmerId: farmer.id,
+        villageId: farmer.villageId,
+        fieldId: field.id,
+        serviceId: service.id,
+        contactName: farmer.name,
+        phone: farmer.phone,
+        source: "CALL",
+        receivedAt: new Date(),
+        capturedById: res.locals.account.id,
+        requestedDate: input.requestedDate
+          ? new Date(input.requestedDate + "T03:30:00Z")
+          : undefined,
+        notes: input.notes,
+      },
+    });
+    const staff = await tx.user.findMany({
+      where: { role: { in: ["OWNER", "DISPATCHER"] }, active: true },
+      select: { id: true },
+    });
+    await tx.notification.createMany({
+      data: [
+        {
+          userId: res.locals.account.id,
+          title: "Booking request submitted",
+          message: `Request for ${service.name} on ${field.name} has been sent to the rental office.`,
+        },
+        ...staff.map((u) => ({
+          userId: u.id,
+          title: "New farmer booking request",
+          message: `${farmer.name} requested ${service.name} for ${field.name}.`,
+        })),
+      ],
+    });
+    return enquiry;
   });
   ok(
     res,
@@ -106,4 +135,65 @@ export const createRequest: RequestHandler = async (req, res) => {
     {},
     201,
   );
+};
+
+export const updateRequest: RequestHandler = async (req, res) => {
+  requireFarmer(res.locals.account.role);
+  const farmer = await linkedFarmer(res.locals.account.id);
+  const requestId = id.parse(req.params.id);
+  const input = requestInput.parse(req.body);
+  const existing = await db.enquiry.findFirst({
+    where: { id: requestId, farmerId: farmer.id },
+    include: { booking_enquiry: { select: { id: true } } },
+  });
+  if (!existing)
+    throw new HttpError(404, "NOT_FOUND", "Booking request not found.");
+  if (existing.status !== "PENDING" || existing.booking_enquiry)
+    throw new HttpError(
+      409,
+      "CONFLICT",
+      "Processed requests cannot be edited.",
+    );
+  const field = await db.field.findUnique({ where: { id: input.fieldId } });
+  if (!field || field.farmerId !== farmer.id || !field.active)
+    throw new HttpError(409, "CONFLICT", "Choose one of your active fields.");
+  const service = await db.rentalService.findUnique({
+    where: { id: input.serviceId },
+  });
+  if (!service) throw new HttpError(404, "NOT_FOUND", "Service not found.");
+  const updated = await db.enquiry.update({
+    where: { id: existing.id },
+    data: {
+      fieldId: field.id,
+      serviceId: service.id,
+      requestedDate: input.requestedDate
+        ? new Date(input.requestedDate + "T03:30:00Z")
+        : null,
+      notes: input.notes,
+    },
+  });
+  ok(res, { id: updated.id });
+};
+
+export const deleteRequest: RequestHandler = async (req, res) => {
+  requireFarmer(res.locals.account.role);
+  const farmer = await linkedFarmer(res.locals.account.id);
+  const requestId = id.parse(req.params.id);
+  const existing = await db.enquiry.findFirst({
+    where: { id: requestId, farmerId: farmer.id },
+    include: { booking_enquiry: { select: { id: true } } },
+  });
+  if (!existing)
+    throw new HttpError(404, "NOT_FOUND", "Booking request not found.");
+  if (existing.status !== "PENDING" || existing.booking_enquiry)
+    throw new HttpError(
+      409,
+      "CONFLICT",
+      "Processed requests cannot be deleted.",
+    );
+  await db.$transaction([
+    db.enquiryAttachment.deleteMany({ where: { enquiryId: existing.id } }),
+    db.enquiry.delete({ where: { id: existing.id } }),
+  ]);
+  ok(res, { deleted: true });
 };
