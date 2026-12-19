@@ -1,0 +1,59 @@
+@media print {
+  body:has(.invoice-paper) :has(> main) > :not(main),
+  body:has(.invoice-paper)
+    :is(aside, header, nav, button, [data-sonner-toaster]) {
+    display: none !important;
+  }
+  body:has(.invoice-paper),
+  body:has(.invoice-paper) main {
+    background: white !important;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  body:has(.invoice-paper) main {
+    width: 100%;
+  }
+  .invoice-paper {
+    border: none;
+    box-shadow: none;
+    padding: 6mm;
+    gap: 18pt;
+    font-size: 10pt;
+  }
+  .invoice-paper table {
+    display: table !important;
+  }
+  .invoice-paper thead {
+    position: static;
+    clip: auto;
+    width: auto;
+    height: auto;
+    white-space: normal;
+    overflow: visible;
+  }
+  .invoice-paper tbody {
+    display: table-row-group !important;
+  }
+  .invoice-paper tr {
+    display: table-row !important;
+    break-inside: avoid;
+  }
+  .invoice-paper table :is(th, td) {
+    padding: 8pt 5pt !important;
+    border-bottom: 1px solid #ddd !important;
+  }
+  .invoice-paper td:not(:first-child) {
+    text-align: right;
+  }
+  .invoice-paper td > span {
+    display: none;
+  }
+  .invoice-paper a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .invoice-totals {
+    break-inside: avoid;
+  }
+}

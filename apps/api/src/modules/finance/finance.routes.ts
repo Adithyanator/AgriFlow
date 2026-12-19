@@ -1,8 +1,18 @@
 import { Router } from "express";
 import { resource } from "../../lib/resources.js";
-import { invoices, payments, khata, deposits } from "./finance.controller.js";
+import { authorize } from "../../middleware/auth.js";
+import {
+  summary,
+  cancel,
+  invoices,
+  payments,
+  khata,
+  deposits,
+} from "./finance.controller.js";
 
 export const router = Router();
+router.get("/invoices/summary", authorize("invoices"), summary);
+router.post("/invoices/:id/void", authorize("invoices", true), cancel);
 router.use(resource("invoices", invoices));
 router.use(resource("payments", payments));
 router.use(resource("khata", khata));
