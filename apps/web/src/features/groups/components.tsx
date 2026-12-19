@@ -1,3 +1,6 @@
 import type { FeatureOptions } from "@/config/pages";
-
-export const options: FeatureOptions = { label: "Farmer Groups", ...{} };
+import { GroupForm } from "./GroupForm";
+export const options: FeatureOptions = {
+  label: "Farmer Groups",
+  Form: GroupForm,
+};

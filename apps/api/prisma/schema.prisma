@@ -226,6 +226,11 @@ model AuditLog {
 }
 
 model Farmer {
+  alternatePhone           String?
+  address                  String?
+  language                 String              @default("hi")
+  notes                    String?
+  active                   Boolean             @default(true)
   id                       String              @id @default(uuid()) @db.Uuid
   createdAt                DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime            @updatedAt @db.Timestamptz(3)
@@ -297,6 +302,13 @@ model LandConversionRule {
 }
 
 model Field {
+  acresPerUnit  Decimal?            @db.Decimal(16, 4)
+  areaInAcres   Decimal?            @db.Decimal(16, 4)
+  landmark      String?
+  latitude      Decimal?            @db.Decimal(10, 7)
+  longitude     Decimal?            @db.Decimal(10, 7)
+  notes         String?
+  active        Boolean             @default(true)
   id            String              @id @default(uuid()) @db.Uuid
   createdAt     DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
@@ -351,6 +363,10 @@ model Season {
 }
 
 model FarmerGroup {
+  villageId               String?             @db.Uuid
+  representativeId        String?             @db.Uuid
+  contactNumber           String?
+  notes                   String?
   id                      String              @id @default(uuid()) @db.Uuid
   createdAt               DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
@@ -379,16 +395,17 @@ model FarmerGroupMember {
 }
 
 model GroupRate {
-  id        String        @id @default(uuid()) @db.Uuid
-  createdAt DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
-  group     FarmerGroup   @relation("GroupRate_group", fields: [groupId], references: [id], onDelete: Restrict)
-  groupId   String        @db.Uuid
-  service   RentalService @relation("GroupRate_service", fields: [serviceId], references: [id], onDelete: Restrict)
-  serviceId String        @db.Uuid
-  rate      Decimal       @db.Decimal(16, 2)
-  unit      RateUnit
-  validFrom DateTime      @db.Timestamptz(3)
+  validUntil DateTime?     @db.Timestamptz(3)
+  id         String        @id @default(uuid()) @db.Uuid
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @db.Timestamptz(3)
+  group      FarmerGroup   @relation("GroupRate_group", fields: [groupId], references: [id], onDelete: Restrict)
+  groupId    String        @db.Uuid
+  service    RentalService @relation("GroupRate_service", fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceId  String        @db.Uuid
+  rate       Decimal       @db.Decimal(16, 2)
+  unit       RateUnit
+  validFrom  DateTime      @db.Timestamptz(3)
 
   @@unique([groupId, serviceId, validFrom])
   @@index([createdAt])
@@ -398,6 +415,17 @@ model GroupRate {
 }
 
 model Enquiry {
+  villageId                 String?             @db.Uuid
+  serviceId                 String?             @db.Uuid
+  fieldId                   String?             @db.Uuid
+  cropId                    String?             @db.Uuid
+  originalArea              Decimal?            @db.Decimal(16, 4)
+  originalUnit              LandUnit?
+  requestedDate             DateTime?           @db.Timestamptz(3)
+  assignedStaffId           String?             @db.Uuid
+  callbackRequired          Boolean             @default(false)
+  sourceJobId               String?             @unique @db.Uuid
+  followUpAcceptedAt        DateTime?           @db.Timestamptz(3)
   id                        String              @id @default(uuid()) @db.Uuid
   createdAt                 DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt                 DateTime            @updatedAt @db.Timestamptz(3)
@@ -435,6 +463,7 @@ model EnquiryAttachment {
 }
 
 model RentalService {
+  followUpServiceId     String?         @db.Uuid
   id                    String          @id @default(uuid()) @db.Uuid
   createdAt             DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime        @updatedAt @db.Timestamptz(3)
@@ -728,6 +757,13 @@ model EquipmentCompatibility {
 }
 
 model Job {
+  completedAt            DateTime?           @db.Timestamptz(3)
+  meteredHours           Decimal?            @db.Decimal(16, 4)
+  nonBillableEngineHours Decimal?            @db.Decimal(16, 4)
+  billableHours          Decimal?            @db.Decimal(16, 4)
+  operatorWorkingHours   Decimal?            @db.Decimal(16, 4)
+  verifiedUsage          Json?
+  usageRecordedAt        DateTime?           @db.Timestamptz(3)
   id                     String              @id @default(uuid()) @db.Uuid
   createdAt              DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
@@ -755,15 +791,20 @@ model Job {
 }
 
 model JobDowntime {
-  id        String    @id @default(uuid()) @db.Uuid
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
-  job       Job       @relation("JobDowntime_job", fields: [jobId], references: [id], onDelete: Restrict)
-  jobId     String    @db.Uuid
-  startedAt DateTime  @db.Timestamptz(3)
-  endedAt   DateTime? @db.Timestamptz(3)
-  reason    String
-  billable  Boolean   @default(false)
+  engineRunning       Boolean   @default(false)
+  approvedEngineHours Decimal   @default(0) @db.Decimal(16, 4)
+  approvedById        String?   @db.Uuid
+  approvedAt          DateTime? @db.Timestamptz(3)
+  approvalReason      String?
+  id                  String    @id @default(uuid()) @db.Uuid
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
+  job                 Job       @relation("JobDowntime_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId               String    @db.Uuid
+  startedAt           DateTime  @db.Timestamptz(3)
+  endedAt             DateTime? @db.Timestamptz(3)
+  reason              String
+  billable            Boolean   @default(false)
 
   @@index([createdAt])
   @@index([jobId])
@@ -784,30 +825,43 @@ model JobPhoto {
 }
 
 model FarmerConfirmation {
-  id           String   @id @default(uuid()) @db.Uuid
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
-  job          Job      @relation("FarmerConfirmation_job", fields: [jobId], references: [id], onDelete: Restrict)
-  jobId        String   @unique @db.Uuid
-  confirmedAt  DateTime @db.Timestamptz(3)
-  method       String
-  signatureKey String?
+  status           String    @default("CONFIRMED")
+  farmerId         String?   @db.Uuid
+  acknowledgement  String?
+  disputeReason    String?
+  resolvedAt       DateTime? @db.Timestamptz(3)
+  resolvedById     String?   @db.Uuid
+  resolutionReason String?
+  id               String    @id @default(uuid()) @db.Uuid
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+  job              Job       @relation("FarmerConfirmation_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId            String    @unique @db.Uuid
+  confirmedAt      DateTime  @db.Timestamptz(3)
+  method           String
+  signatureKey     String?
 
   @@index([createdAt])
   @@index([confirmedAt])
 }
 
 model FuelLog {
-  id          String    @id @default(uuid()) @db.Uuid
-  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
-  job         Job       @relation("FuelLog_job", fields: [jobId], references: [id], onDelete: Restrict)
-  jobId       String    @db.Uuid
-  equipment   Equipment @relation("FuelLog_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
-  equipmentId String    @db.Uuid
-  liters      Decimal   @db.Decimal(16, 4)
-  cost        Decimal   @db.Decimal(16, 2)
-  filledAt    DateTime  @db.Timestamptz(3)
+  idempotencyKey String?   @unique @db.Uuid
+  operatorId     String?   @db.Uuid
+  pricePerLiter  Decimal?  @db.Decimal(16, 2)
+  meterReading   Decimal?  @db.Decimal(16, 4)
+  receiptKey     String?
+  notes          String?
+  id             String    @id @default(uuid()) @db.Uuid
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  job            Job?      @relation("FuelLog_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId          String?   @db.Uuid
+  equipment      Equipment @relation("FuelLog_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId    String    @db.Uuid
+  liters         Decimal   @db.Decimal(16, 4)
+  cost           Decimal   @db.Decimal(16, 2)
+  filledAt       DateTime  @db.Timestamptz(3)
 
   @@index([createdAt])
   @@index([jobId])

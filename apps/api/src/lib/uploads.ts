@@ -6,7 +6,7 @@ import { env } from "../config/env.js";
 import { HttpError } from "../utils/http.js";
 export const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 8, fieldSize: 4096 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 24, fieldSize: 4096 },
 });
 export async function saveUpload(
   file: Express.Multer.File,

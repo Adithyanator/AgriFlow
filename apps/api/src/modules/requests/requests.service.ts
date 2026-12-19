@@ -5,12 +5,36 @@ import { unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { env } from "../../config/env.js";
 import { saveUpload } from "../../lib/uploads.js";
-import type { EnquiryInput } from "@agriflow/shared";
+import type { z } from "zod";
+import { enquirySchema } from "./requests.validation.js";
+import { conflict, missing } from "../farmers/operations.js";
 export async function capture(
-  input: EnquiryInput,
+  input: z.infer<typeof enquirySchema>,
   userId: string,
   file?: Express.Multer.File,
 ) {
+  if (
+    input.farmerId &&
+    !(await db.farmer.findUnique({
+      where: { id: input.farmerId, active: true },
+    }))
+  )
+    missing("Active farmer not found.");
+  if (input.fieldId) {
+    const field = await db.field.findUnique({ where: { id: input.fieldId } });
+    if (!field || field.farmerId !== input.farmerId || !field.active)
+      conflict("Choose an active field belonging to the selected farmer.");
+  }
+  if (
+    input.serviceId &&
+    !(await db.rentalService.findUnique({ where: { id: input.serviceId } }))
+  )
+    missing("Service not found.");
+  if (
+    input.villageId &&
+    !(await db.village.findUnique({ where: { id: input.villageId } }))
+  )
+    missing("Village not found.");
   const key = file ? await saveUpload(file, "audio") : undefined;
   try {
     const record = await db.enquiry.create({
@@ -46,5 +70,6 @@ export const listrequests: Read = async () =>
       Received: e.receivedAt.toISOString(),
       Notes: e.notes,
       Audio: e.enquiryAttachment_enquiry.length,
+      Callback: e.callbackRequired ? "Required" : "No",
     }),
   );

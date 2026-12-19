@@ -40,7 +40,12 @@ export const listjobs: Read = async (actor) =>
       Downtime: j.jobDowntime_job.length + " stops",
       Diesel: j.fuelLog_job.map((v) => v.liters + " L").join(", "),
       Photo: j.jobPhoto_job.length,
-      Confirmation: j.farmerConfirmation_job ? "Confirmed" : "Pending",
+      Confirmation:
+        j.farmerConfirmation_job?.method === "DISPUTED"
+          ? "Disputed"
+          : j.farmerConfirmation_job
+            ? "Acknowledged"
+            : "Pending",
     });
   });
 
@@ -68,7 +73,10 @@ export async function savePhoto(
           },
         });
         if (!job) throw new HttpError(404, "NOT_FOUND", "Job not found.");
-        if (job.status === "COMPLETED")
+        if (
+          job.status === "COMPLETED" ||
+          job.status === "AWAITING_CONFIRMATION"
+        )
           throw new HttpError(409, "CONFLICT", "This job is closed.");
         return tx.jobPhoto.create({
           data: { jobId, storageKey: key },

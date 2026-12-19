@@ -27,3 +27,27 @@ export interface AllocationDisruption {
     tx: Prisma.TransactionClient,
   ): Promise<{ bookingIds: string[] }>;
 }
+
+// Completion and disruption adapters are bound by the owning modules at startup.
+export interface BookingCompletion {
+  complete(
+    bookingId: string,
+    actorId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<void>;
+}
+export interface BreakdownReporting {
+  create(
+    input: {
+      jobId: string;
+      equipmentId: string;
+      operatorId: string;
+      reportedById: string;
+      reason: string;
+      severity: "LOW" | "MEDIUM" | "HIGH";
+      reportedAt: string;
+      location: string;
+    },
+    tx: Prisma.TransactionClient,
+  ): Promise<{ breakdownId: string }>;
+}

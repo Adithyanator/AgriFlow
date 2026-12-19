@@ -1,3 +1,6 @@
 import type { FeatureOptions } from "@/config/pages";
-
-export const options: FeatureOptions = { label: "Fuel Management", ...{} };
+import { FuelForm } from "./FuelForm";
+export const options: FeatureOptions = {
+  label: "Fuel Management",
+  Form: FuelForm,
+};

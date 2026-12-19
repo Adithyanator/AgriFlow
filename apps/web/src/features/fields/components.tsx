@@ -1,3 +1,6 @@
 import type { FeatureOptions } from "@/config/pages";
-
-export const options: FeatureOptions = { label: "Field Management", ...{} };
+import { FieldForm } from "./FieldForm";
+export const options: FeatureOptions = {
+  label: "Field Management",
+  Form: FieldForm,
+};
