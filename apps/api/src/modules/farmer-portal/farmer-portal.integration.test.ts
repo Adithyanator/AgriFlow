@@ -74,6 +74,16 @@ it.skipIf(process.env.RUN_DB_TESTS !== "true")(
       expect(
         afterDelete.body.data.some((r: { id: string }) => r.id === enquiryId),
       ).toBe(false);
+
+      const rentals = await farmerAgent
+        .get("/api/v1/farmer-portal/rentals")
+        .expect(200);
+      expect(Array.isArray(rentals.body.data.availableTools)).toBe(true);
+      expect(Array.isArray(rentals.body.data.availableEquipment)).toBe(true);
+      expect(Array.isArray(rentals.body.data.myRentals)).toBe(true);
+      await dispatcherAgent
+        .get("/api/v1/farmer-portal/rentals")
+        .expect(403);
     } finally {
       await db.notification.deleteMany({
         where: {

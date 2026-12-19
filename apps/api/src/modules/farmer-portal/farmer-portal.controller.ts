@@ -197,3 +197,103 @@ export const deleteRequest: RequestHandler = async (req, res) => {
   ]);
   ok(res, { deleted: true });
 };
+
+export const rentalsCatalog: RequestHandler = async (_req, res) => {
+  requireFarmer(res.locals.account.role);
+  const farmer = await linkedFarmer(res.locals.account.id);
+  const [tools, equipment, myRentals, depositSetting] = await Promise.all([
+    db.tool.findMany({
+      where: { status: "AVAILABLE" },
+      include: {
+        service: {
+          include: {
+            rentalRate_service: {
+              orderBy: { createdAt: "desc" },
+              take: 1,
+            },
+          },
+        },
+      },
+      orderBy: { code: "asc" },
+    }),
+    db.equipment.findMany({
+      where: { status: "AVAILABLE" },
+      include: {
+        type: {
+          include: {
+            service: {
+              include: {
+                rentalRate_service: {
+                  orderBy: { validFrom: "desc" },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
+    db.toolRental.findMany({
+      where: { farmerId: farmer.id },
+      include: {
+        tool: true,
+        deposit_rental: { include: { refund_deposit: true } },
+        damageAssessment_rental: true,
+        toolConditionRecord_rental: true,
+        invoiceLine_rental: {
+          include: { invoice: { select: { id: true, number: true, status: true } } },
+        },
+      },
+      orderBy: { checkedOutAt: "desc" },
+    }),
+    db.systemSetting.findUnique({ where: { key: "tool.deposit" } }),
+  ]);
+
+  ok(res, {
+    deposit: String(depositSetting?.value ?? "1000"),
+    availableTools: tools.map((t) => ({
+      id: t.id,
+      code: t.code,
+      name: t.name,
+      serviceName: t.service.name,
+      dailyRate: t.service.rentalRate_service[0]?.amount.toFixed(2) ?? null,
+    })),
+    availableEquipment: equipment.map((e) => ({
+      id: e.id,
+      name: e.name,
+      registration: e.registration,
+      typeName: e.type.name,
+      isAttachment: e.isAttachment,
+      rate: e.type.service?.rentalRate_service[0]
+        ? {
+            amount: e.type.service.rentalRate_service[0].amount.toFixed(2),
+            unit: e.type.service.unit,
+          }
+        : null,
+    })),
+    myRentals: myRentals.map((r) => ({
+      id: r.id,
+      toolCode: r.tool.code,
+      toolName: r.tool.name,
+      status: !r.returnedAt && r.dueAt < new Date() ? "OVERDUE" : r.status,
+      checkedOutAt: r.checkedOutAt,
+      dueAt: r.dueAt,
+      returnedAt: r.returnedAt,
+      dailyRate: r.dailyRate.toFixed(2),
+      lateDailyRate: r.lateDailyRate.toFixed(2),
+      deposit: r.deposit_rental?.amount.toFixed(2) ?? null,
+      depositStatus: r.deposit_rental?.status ?? null,
+      refund: r.deposit_rental?.refund_deposit?.amount.toFixed(2) ?? null,
+      damage: r.damageAssessment_rental.map((d) => ({
+        amount: d.amount.toFixed(2),
+        reason: d.reason,
+      })),
+      conditions: r.toolConditionRecord_rental.map((c) => ({
+        stage: c.stage,
+        condition: c.condition,
+      })),
+      invoice: r.invoiceLine_rental?.invoice ?? null,
+    })),
+  });
+};
