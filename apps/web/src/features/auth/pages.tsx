@@ -14,10 +14,11 @@ export function Page({ page }: { page: FeaturePage }) {
       <Navigate to="/" replace />
     ) : (
       <>
+        <p className="eyebrow text-accent mb-2">प्रवेश · Sign in</p>
         <h1>Welcome back</h1>
-        <p className="muted mt-2 mb-8">{page.description}</p>
+        <p className="muted mt-2 mb-7">{page.description}</p>
         <LoginForm />
-        <p className="text-xs text-secondary mt-7">
+        <p className="text-xs text-secondary mt-7 border-t pt-4">
           For account access, contact your rental office.
         </p>
       </>

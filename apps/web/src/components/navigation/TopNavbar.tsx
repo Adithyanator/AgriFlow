@@ -71,10 +71,10 @@ export function TopNavbar() {
     }
   }
   return (
-    <div className="sticky top-0 z-20 border-b bg-white flex gap-2 sm:gap-4 h-17 items-center px-3 sm:px-7">
+    <div className="sticky top-0 z-20 border-b bg-surface/95 backdrop-blur-xs flex gap-2 sm:gap-4 h-17 items-center px-3 sm:px-7">
       <MobileNavigation />
       <button
-        className="inline-flex gap-2 items-center text-secondary text-sm mr-auto"
+        className="inline-flex gap-2.5 items-center text-secondary text-sm mr-auto min-h-11 px-3 rounded-lg border bg-background hover:bg-tint/50 transition-colors"
         aria-label="Search pages"
         onClick={() => set("Search pages")}
       >
@@ -83,17 +83,17 @@ export function TopNavbar() {
       </button>
       <NotificationBell />
       <button
-        className="flex gap-2 items-center border-l pl-3"
+        className="flex gap-2.5 items-center border-l pl-3 min-h-11 rounded-r-lg hover:bg-background/80 pr-2 transition-colors"
         aria-label="Account menu"
         onClick={() => set("Account")}
       >
-        <span className="rounded-full size-9 bg-accent/10 text-accent font-bold grid place-items-center">
+        <span className="rounded-full size-9 bg-accent/15 text-accent font-bold grid place-items-center border border-accent/25">
           {account.name
             .split(" ")
             .map((v) => v[0])
             .slice(0, 2)}
         </span>
-        <span className="text-left hidden sm:block font-semibold">
+        <span className="text-left hidden sm:block font-semibold text-sm">
           {account.name}
           <span className="block text-xs font-normal text-secondary">
             {human(account.role)}

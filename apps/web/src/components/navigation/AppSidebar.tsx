@@ -100,11 +100,16 @@ export function AppSidebar({
   const all = allowedPages(useAccount().role);
   return (
     <div className="flex flex-col h-full bg-white">
-      <div className="flex items-center justify-between gap-2 p-4 min-h-17">
+      <div className="flex items-center justify-between gap-2 px-4 py-3.5 min-h-17 border-b bg-background/60">
         {!compact && (
-          <span className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <img width="35" alt="" src="/mark.svg" />
-            AgriFlow
+          <span className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-deep">
+            <img width="34" alt="" src="/mark.svg" />
+            <span>
+              AgriFlow
+              <span className="block text-[10px] font-semibold uppercase tracking-widest text-accent leading-none mt-0.5">
+                Indore Operations
+              </span>
+            </span>
           </span>
         )}
         {toggle && (
@@ -120,7 +125,7 @@ export function AppSidebar({
       </div>
       <nav
         aria-label="Modules"
-        className="overflow-y-auto min-h-0 px-3 pb-6 grow"
+        className="overflow-y-auto min-h-0 px-3 py-3 grow"
       >
         {Object.entries(groups).map(([group, keys]) => {
           const entries = keys.flatMap((k) =>
@@ -129,9 +134,11 @@ export function AppSidebar({
             ),
           );
           return entries.length ? (
-            <div key={group} className="mb-4 pt-2">
+            <div key={group} className="mb-4 pt-1">
               {!compact && (
-                <h2 className="eyebrow px-3 mb-2 text-[10px]!">{group}</h2>
+                <h2 className="eyebrow px-3 mb-2 text-[10px]! text-accent/90">
+                  {group}
+                </h2>
               )}
               {entries.map((p) => {
                 const Icon = icons[p.path.slice(1).split("/")[0]] ?? FileText;
@@ -154,15 +161,15 @@ export function AppSidebar({
                     to={p.path}
                     className={({ isActive }) =>
                       cn(
-                        "flex items-center gap-3 min-h-10 rounded-lg px-3 text-[13px] font-medium mb-0.5",
+                        "flex items-center gap-3 min-h-11 rounded-lg px-3 text-[14px] font-medium mb-1 transition-colors",
                         compact && "justify-center px-0",
                         isActive
-                          ? "bg-tint text-primary font-semibold"
-                          : "hover:bg-background text-foreground/80",
+                          ? "bg-primary text-white font-semibold shadow-xs"
+                          : "hover:bg-tint/60 text-foreground/85",
                       )
                     }
                   >
-                    <Icon size={17} strokeWidth={1.8} />
+                    <Icon size={18} strokeWidth={1.9} />
                     {!compact && name}
                   </NavLink>
                 );
@@ -172,9 +179,11 @@ export function AppSidebar({
         })}
       </nav>
       {!compact && (
-        <div className="border-t px-5 py-4 text-xs">
-          <strong>Dharti Agri Rentals</strong>
-          <div className="text-secondary mt-1">Indore, Madhya Pradesh</div>
+        <div className="border-t bg-background/80 px-5 py-4 text-xs">
+          <strong className="text-deep">Dharti Agri Rentals</strong>
+          <div className="text-secondary mt-1">
+            Indore, Madhya Pradesh · धरती एग्री
+          </div>
         </div>
       )}
     </div>

@@ -56,7 +56,7 @@ export function DataTable({
   }
   return (
     <>
-      <div className="hidden md:block panel overflow-auto">
+      <div className="hidden md:block panel overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr>
@@ -67,7 +67,7 @@ export function DataTable({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="hover:bg-background">
+              <tr key={r.id} className="hover:bg-tint/35 transition-colors">
                 {columns.map((c, i) => (
                   <td key={c} className="max-w-xs break-words">
                     {i ? cell(r, c) : title(r)}
@@ -80,8 +80,8 @@ export function DataTable({
       </div>
       <div className="grid gap-3 md:hidden">
         {rows.map((r) => (
-          <article className="panel p-4" key={r.id}>
-            <h2 className="mb-3">{title(r)}</h2>
+          <article className="panel p-4 border-l-4 border-l-primary" key={r.id}>
+            <h2 className="mb-3 text-base">{title(r)}</h2>
             <Facts row={r} columns={columns.slice(1)} />
           </article>
         ))}

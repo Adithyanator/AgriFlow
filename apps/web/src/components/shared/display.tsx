@@ -46,19 +46,21 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap",
         /^(COMPLETED|PAID|AVAILABLE|READY|IN_STOCK|POSTED|RETURNED|RESOLVED|APPROVED)$/.test(
           status,
         )
-          ? "bg-tint text-primary"
-          : /OVERDUE|BREAKDOWN|LOW|CANCELLED|REJECTED/.test(status)
-            ? "bg-red-50 text-red-800"
-            : /PENDING|REQUESTED|PARTIAL|QUEUED|REPAIR/.test(status)
-              ? "bg-amber-50 text-amber-900"
-              : "bg-blue-50 text-blue-800",
+          ? "bg-tint text-primary border-primary/20"
+          : /OVERDUE|BREAKDOWN|LOW|CANCELLED|REJECTED|DAMAGED/.test(status)
+            ? "bg-red-50 text-red-900 border-red-200"
+            : /PENDING|REQUESTED|PARTIAL|QUEUED|REPAIR|MAINTENANCE|RESCHEDULE/.test(
+                  status,
+                )
+              ? "bg-[#fbf3de] text-[#5c3d0b] border-gold/60"
+              : "bg-sky-50 text-sky-900 border-sky-200",
       )}
     >
-      <span className="size-1.5 bg-current rounded-full" />
+      <span className="size-1.5 bg-current rounded-full shrink-0" />
       {human(status)}
     </span>
   );
@@ -73,12 +75,16 @@ export function StatCard({
   icon?: ReactNode;
 }) {
   return (
-    <section className="panel p-4">
-      <div className="flex gap-2 items-center justify-between text-secondary font-medium">
-        {label}
-        {icon}
+    <section className="panel p-4 md:p-5 border-t-2 border-t-primary/70">
+      <div className="flex gap-2 items-center justify-between text-secondary font-medium text-sm">
+        <span>{label}</span>
+        {icon && (
+          <span className="rounded-lg bg-tint text-primary p-2 shrink-0">
+            {icon}
+          </span>
+        )}
       </div>
-      <p className="font-bold mt-3 text-2xl tracking-tight tabular-nums">
+      <p className="font-bold mt-3 text-2xl tracking-tight tabular-nums text-foreground">
         {value}
       </p>
     </section>

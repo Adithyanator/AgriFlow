@@ -192,24 +192,38 @@ export function Settlement({ payments }: { payments: boolean }) {
       {statement.error && <p role="alert">{statement.error.message}</p>}
       {data && (
         <>
-          <h2>
-            {data.farmer.name} · {data.farmer.village.name}
-          </h2>
-          <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {Object.entries(data.totals).map(([label, value]) => (
-              <div key={label}>
-                <dt className="capitalize">{label}</dt>
-                <dd>₹{value}</dd>
+          <section className="passbook-sheet p-5 stack">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent/20 pb-3">
+              <div>
+                <p className="eyebrow text-accent">पासबुक · Farmer Khata</p>
+                <h2 className="text-xl mt-0.5">
+                  {data.farmer.name} · {data.farmer.village.name}
+                </h2>
               </div>
-            ))}
-          </dl>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => window.print()}
-          >
-            Print statement
-          </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.print()}
+              >
+                Print statement
+              </Button>
+            </div>
+            <dl className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {Object.entries(data.totals).map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-lg bg-white border border-border p-3"
+                >
+                  <dt className="capitalize text-xs font-semibold uppercase tracking-wider text-secondary">
+                    {label}
+                  </dt>
+                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                    ₹{value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
           {data.bills.length === 0 && (
             <p>No issued invoices for this farmer.</p>
           )}
@@ -222,15 +236,21 @@ export function Settlement({ payments }: { payments: boolean }) {
           >
             {data.bills.map((bill) => (
               <div
-                className="border rounded p-3 grid gap-2 md:grid-cols-2"
+                className="panel p-4 grid gap-3 md:grid-cols-2 items-center"
                 key={bill.id}
               >
-                <div>
-                  <Link to={"/finance/invoices/" + bill.id}>{bill.number}</Link>
-                  <p>
-                    Total ₹{bill.total} · Outstanding ₹{bill.outstanding}
+                <div className="grid gap-1">
+                  <Link
+                    className="font-semibold text-primary hover:underline"
+                    to={"/finance/invoices/" + bill.id}
+                  >
+                    {bill.number}
+                  </Link>
+                  <p className="tabular-nums">
+                    Total ₹{bill.total} ·{" "}
+                    <strong>Outstanding ₹{bill.outstanding}</strong>
                   </p>
-                  <p>
+                  <p className="text-xs text-secondary">
                     {bill.dueAt
                       ? "Due " +
                         new Date(bill.dueAt).toLocaleDateString("en-IN")

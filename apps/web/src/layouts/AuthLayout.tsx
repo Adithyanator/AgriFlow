@@ -2,22 +2,36 @@ import { Outlet } from "react-router-dom";
 import { Tractor } from "lucide-react";
 export function AuthLayout() {
   return (
-    <main className="min-h-dvh grid lg:grid-cols-[1.05fr_1fr] bg-white">
-      <div className="relative bg-deep text-white overflow-hidden flex flex-col justify-between p-7 lg:p-14 max-lg:min-h-32">
-        <div className="flex items-center gap-3 font-semibold tracking-tight text-2xl">
-          <img src="/mark.svg" width="42" alt="" />
-          AgriFlow
+    <main className="min-h-dvh grid lg:grid-cols-[1.08fr_1fr] bg-background">
+      <div className="relative bg-deep text-white overflow-hidden flex flex-col justify-between p-6 sm:p-8 lg:p-14 max-lg:min-h-36">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 font-bold tracking-tight text-2xl">
+            <img src="/mark.svg" width="42" alt="" />
+            <div>
+              <span>AgriFlow</span>
+              <span className="block text-[11px] font-medium tracking-widest uppercase text-gold">
+                Indore · धरती एग्री रेंटल्स
+              </span>
+            </div>
+          </div>
+          <span className="lg:hidden rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-[#f6e4b8]">
+            Field ERP
+          </span>
         </div>
-        <div className="hidden lg:block mb-[46%]">
-          <p className="uppercase tracking-[.22em] text-xs text-lime-200 mb-5">
-            Dharti Agri Rentals
+        <div className="hidden lg:block mb-[42%] relative z-10">
+          <p className="uppercase tracking-[.22em] text-xs font-semibold text-gold mb-4">
+            Dharti Agri Rentals · Malwa Region
           </p>
-          <p className="text-[clamp(2rem,3.7vw,4.4rem)] font-semibold tracking-[-.045em] leading-[1.12]">
+          <p className="text-[clamp(2rem,3.5vw,4rem)] font-bold tracking-[-.035em] leading-[1.12] text-white">
             Empowering every
             <br />
             farmer. Optimizing
             <br />
             every machine.
+          </p>
+          <p className="mt-5 text-sm text-[#dce8dc] max-w-md leading-relaxed">
+            Built for rural fleet operations, transparent digital khata, and
+            field-verified billing.
           </p>
         </div>
         <div
@@ -25,14 +39,14 @@ export function AuthLayout() {
           className="absolute bottom-0 w-full left-0 pointer-events-none max-lg:hidden"
         >
           <Tractor
-            className="absolute bottom-[54%] left-[22%] text-lime-100 size-[22%]"
-            strokeWidth={1.3}
+            className="absolute bottom-[54%] left-[22%] text-[#f6e4b8] size-[21%]"
+            strokeWidth={1.4}
           />
           <svg viewBox="0 0 700 340" className="w-full">
-            <circle cx="555" cy="105" r="70" fill="#f6ce71" />
-            <path d="M0 202Q380 190 700 72V340H0Z" fill="#95c183" />
-            <path d="M0 121Q440 145 700 300V340H0Z" fill="#488456" />
-            <g fill="none" stroke="#b7d38b" strokeWidth="3">
+            <circle cx="555" cy="105" r="68" fill="#d6a342" opacity="0.92" />
+            <path d="M0 202Q380 190 700 72V340H0Z" fill="#7aa66e" />
+            <path d="M0 121Q440 145 700 300V340H0Z" fill="#174d38" />
+            <g fill="none" stroke="#a6c893" strokeWidth="2.8" opacity="0.85">
               {Array.from({ length: 12 }, (_, i) => (
                 <path
                   key={i}
@@ -53,8 +67,8 @@ export function AuthLayout() {
           </svg>
         </div>
       </div>
-      <div className="grid place-items-center p-6">
-        <div className="max-w-sm w-full">
+      <div className="grid place-items-center p-5 sm:p-8">
+        <div className="max-w-md w-full panel p-6 sm:p-8">
           <Outlet />
         </div>
       </div>

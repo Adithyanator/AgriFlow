@@ -73,11 +73,11 @@ function Bar({
   return (
     <div
       aria-hidden="true"
-      className="h-2 rounded-full overflow-hidden bg-slate-100"
+      className="h-2.5 rounded-full overflow-hidden bg-muted"
     >
       <div
         className={
-          "h-full rounded-full " + (expense ? "bg-amber-500" : "bg-primary")
+          "h-full rounded-full " + (expense ? "bg-accent" : "bg-primary")
         }
         style={{ width: Math.max(0, (Number(value) / max) * 100) + "%" }}
       />
@@ -151,24 +151,34 @@ function Summary({
     <>
       <section className="grid gap-3">
         <h2>Selected period</h2>
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
           {cards.map((key, i) => {
             const Icon = [Banknote, Wallet, ReceiptText, ClipboardCheck][i];
             const v = metrics[key];
+            const accent = [
+              "border-t-primary",
+              "border-t-deep",
+              "border-t-accent",
+              "border-t-gold",
+            ][i];
             return (
               <Link
                 key={key}
                 to={links[key] + (i === 0 || i === 2 ? query : "")}
-                className="panel p-4 md:p-5 grid gap-3 hover:shadow-md min-w-0"
+                className={
+                  "panel border-t-4 " +
+                  accent +
+                  " p-4 md:p-5 grid gap-3 hover:shadow-md hover:border-primary/40 transition-shadow min-w-0"
+                }
               >
                 <div className="flex items-center justify-between">
-                  <span className="rounded-lg bg-tint text-primary p-2">
+                  <span className="rounded-lg bg-tint text-primary p-2.5">
                     <Icon size={18} />
                   </span>
                   <ArrowUpRight size={16} className="text-secondary" />
                 </div>
                 <span className="font-medium text-secondary">{key}</span>
-                <strong className="text-lg md:text-2xl tabular-nums tracking-tight">
+                <strong className="text-xl md:text-2xl tabular-nums tracking-tight text-foreground">
                   {typeof v === "string" ? money(v) : v}
                 </strong>
               </Link>
@@ -180,12 +190,12 @@ function Summary({
         <section className="panel p-4 md:p-5 xl:col-span-2 min-w-0">
           <h2>Monthly performance</h2>
           <div className="flex gap-5 text-xs text-secondary my-4">
-            <span>
-              <span className="inline-block size-2 bg-primary rounded-full mr-1" />
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="inline-block size-2.5 bg-primary rounded-full" />
               Rental revenue
             </span>
-            <span>
-              <span className="inline-block size-2 bg-amber-500 rounded-full mr-1" />
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="inline-block size-2.5 bg-accent rounded-full" />
               Operating costs
             </span>
           </div>
