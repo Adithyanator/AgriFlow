@@ -318,6 +318,82 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
       ).toBe(1);
     }, 15000);
 
+    it("settles a completed job and pays four working hours once", async () => {
+      const job = await fixture();
+      await processOne(job);
+      const line = await lineFor(job.jobId);
+      const key = randomUUID();
+      const first = {
+        idempotencyKey: key,
+        farmerId: job.farmerId,
+        amount: "1000",
+        method: "CASH",
+        allocations: [{ invoiceId: line.invoiceId, amount: "1000" }],
+      };
+      const result = await owner
+        .post("/api/v1/payments")
+        .send(first)
+        .expect(201);
+      paymentIds.push(result.body.data.id);
+      await owner.post("/api/v1/payments").send(first).expect(201);
+      expect(
+        (await farmer.get(base + "/" + line.invoiceId)).body.data.outstanding,
+      ).toBe("2613.56");
+      const second = await owner
+        .post("/api/v1/payments")
+        .send({
+          ...first,
+          idempotencyKey: randomUUID(),
+          amount: "2613.56",
+          allocations: [{ invoiceId: line.invoiceId, amount: "2613.56" }],
+        })
+        .expect(201);
+      paymentIds.push(second.body.data.id);
+      expect(
+        (await farmer.get(base + "/" + line.invoiceId)).body.data.outstanding,
+      ).toBe("0.00");
+      // Move just the fixture into a dedicated historical payroll period after billing.
+      const from = job.actualEnd!.slice(0, 10),
+        payrollId = randomUUID();
+      await db.job.update({
+        where: { id: job.jobId },
+        data: { completedAt: new Date(job.actualEnd!) },
+      });
+      const approve = {
+        key: payrollId,
+        operatorId: job.operatorId,
+        from,
+        to: from,
+      };
+      try {
+        await operator.post("/api/v1/payroll").send(approve).expect(403);
+        await owner.post("/api/v1/payroll").send(approve).expect(200);
+        await owner
+          .post("/api/v1/payroll")
+          .send({ ...approve, key: randomUUID() })
+          .expect(409);
+        const sheet = await db.operatorTimesheet.findUniqueOrThrow({
+          where: { jobId: job.jobId },
+        });
+        expect(sheet.payrollId).toBe(payrollId);
+        expect(sheet.hours.toFixed()).toBe("4");
+        const pay = () =>
+          owner
+            .post("/api/v1/payroll/pay")
+            .send({ key: randomUUID(), payrollId });
+        await pay().expect(200);
+        await pay().expect(409);
+      } finally {
+        await db.operatorTimesheet.updateMany({
+          where: { payrollId },
+          data: { payrollId: null },
+        });
+        await db.payrollRecord.deleteMany({ where: { id: payrollId } });
+        await db.auditLog.deleteMany({
+          where: { entityId: { in: [payrollId, ...paymentIds] } },
+        });
+      }
+    }, 20000);
     it("serializes concurrent issue requests, retaining one charge and audit", async () => {
       const i = await fixture();
       const l = await complete(i);
