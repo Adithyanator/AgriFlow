@@ -8,6 +8,6 @@ export const routes = [
     description:
       "Report faults, assign mechanics and review affected bookings before release.",
     columns: ["Machine", "Reason", "Reported", "Mechanic", "Status"],
-    action: "Report breakdown",
+
   },
 ] satisfies FeaturePage[];

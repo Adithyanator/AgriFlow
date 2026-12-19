@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   Banknote,
@@ -132,7 +132,13 @@ function Bills({ bills }: { bills: Bill[] }) {
 }
 
 export function InvoiceList({ page }: { page: FeaturePage }) {
-  const [filters, set] = useState(initial);
+  const [params] = useSearchParams();
+  const [filters, set] = useState(() => ({
+    ...initial,
+    overdue: params.get("overdue") === "true",
+    from: params.get("from") ?? "",
+    to: params.get("to") ?? "",
+  }));
   const update = (next: Partial<BillFilters>) =>
     set((old) => ({ ...old, ...next, page: 1 }));
   const { page: current, ...criteria } = filters;
