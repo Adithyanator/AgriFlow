@@ -1,3 +1,6 @@
+import { overview } from "../dashboard/overview.js";
+import { listdashboard } from "../dashboard/dashboard.service.js";
+import { Money } from "./invoice-math.js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Account } from "@agriflow/shared";
@@ -103,6 +106,49 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
       const settled = await recordPayment(actor, final);
       expect((await recordPayment(actor, final)).id).toBe(settled.id);
       expect((await recordPayment(actor, payment)).id).toBe(saved.id);
+    });
+    it("reconciles Khata, period and all-time dashboard after partial receipt and retry", async () => {
+      const period = { from: "2025-01-01", to: "2025-01-01" };
+      const before = await overview(period);
+      const old = (await listdashboard(actor))[0].values;
+      const b = await bill("ISSUED", farmerId, "1", "3400");
+      await db.invoice.update({
+        where: { id: b.id },
+        data: { issuedAt: new Date("2025-01-01T04:00Z") },
+      });
+      await db.invoiceLine.create({
+        data: {
+          invoiceId: b.id,
+          description: "Damage beyond deposit",
+          quantity: 1,
+          unitPrice: "100",
+        },
+      });
+      const first = {
+        ...input(b.id, "1000.50"),
+        paidAt: "2025-01-01T10:00:00+05:30",
+      };
+      await recordPayment(actor, first);
+      await recordPayment(actor, first);
+      const after = await overview(period);
+      const current = (await listdashboard(actor))[0].values;
+      const statement = await ledger(actor, farmerId);
+      expect(statement.bills.find((i) => i.id === b.id)?.outstanding).toBe(
+        "2499.50",
+      );
+      for (const [key, delta] of [
+        ["Rental revenue", "3400.00"],
+        ["Collected", "1000.50"],
+        ["Outstanding", "2499.50"],
+      ] as const) {
+        expect(
+          new Money(after.metrics[key]).minus(before.metrics[key]).toFixed(2),
+        ).toBe(delta);
+        const label = key === "Rental revenue" ? "Revenue" : key;
+        expect(new Money(current[label]).minus(old[label]).toFixed(2)).toBe(
+          delta,
+        );
+      }
     });
     it("posts partial and full receipts, preserves stable retries and audit history", async () => {
       const b = await bill();

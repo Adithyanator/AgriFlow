@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/display";
@@ -25,7 +25,16 @@ const initial: FleetFilters = {
   q: "",
 };
 function List({ page }: { page: FeaturePage }) {
-  const [filters, setFilters] = useState(initial);
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState<FleetFilters>(() => ({
+    ...initial,
+    status:
+      params.get("status") === "AVAILABLE"
+        ? "AVAILABLE"
+        : params.get("status") === "IN_USE"
+          ? "IN_USE"
+          : "",
+  }));
   const [dialog, setDialog] = useState<"add" | "type" | null>(null);
   const { list, catalog, summary } = useFleet(filters);
   const account = useAccount();

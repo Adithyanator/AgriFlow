@@ -1,3 +1,11 @@
+import {
+  ArrowUpRight,
+  ChevronRight,
+  Banknote,
+  Wallet,
+  ReceiptText,
+  ClipboardCheck,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -43,40 +51,240 @@ const links: Record<string, string> = {
   "Operating costs": "/reports/machines",
   "Completed jobs": "/jobs",
   Outstanding: "/finance/khata",
-  Overdue: "/finance/khata",
+  Overdue: "/finance/invoices?overdue=true",
+  Available: "/fleet?status=AVAILABLE",
+  "In operation": "/fleet?status=IN_USE",
   "Active bookings": "/bookings",
   Maintenance: "/maintenance",
   Breakdowns: "/breakdowns",
   "Service alerts": "/maintenance",
   "Overdue tools": "/tools/overdue",
-  "Low stock": "/inventory",
+  "Low stock": "/inventory?stock=low",
 };
-function Bars({
+function Bar({
+  value,
+  max,
+  expense = false,
+}: {
+  value: string;
+  max: number;
+  expense?: boolean;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-2 rounded-full overflow-hidden bg-slate-100"
+    >
+      <div
+        className={
+          "h-full rounded-full " + (expense ? "bg-amber-500" : "bg-primary")
+        }
+        style={{ width: Math.max(0, (Number(value) / max) * 100) + "%" }}
+      />
+    </div>
+  );
+}
+function Distribution({
   title,
   items,
+  to,
 }: {
   title: string;
   items: Record<string, string>;
+  to: string;
 }) {
-  const max = Math.max(1, ...Object.values(items).map(Number));
+  const entries = Object.entries(items).sort(
+    (a, b) => Number(b[1]) - Number(a[1]),
+  );
+  const max = Math.max(0.01, Number(entries[0]?.[1] ?? 0));
   return (
-    <section className="panel p-5 stack gap-3">
-      <h2>{title}</h2>
-      {!Object.keys(items).length && <p>No activity recorded.</p>}
-      {Object.entries(items).map(([name, value]) => (
-        <div key={name}>
-          <div className="flex justify-between gap-2">
-            <span>{name}</span>
-            <strong>{money(value)}</strong>
+    <section className="panel p-4 md:p-5 min-w-0">
+      <Link
+        to={to}
+        className="flex items-center justify-between gap-2 mb-4 hover:underline"
+      >
+        <h2>{title}</h2>
+        <ArrowUpRight size={16} />
+      </Link>
+      <div className="grid gap-4 max-h-64 overflow-y-auto pr-1">
+        {!entries.length && <p className="muted">No activity recorded.</p>}
+        {entries.map(([name, value]) => (
+          <div key={name}>
+            <div className="flex justify-between gap-2 mb-1.5">
+              <span>{name}</span>
+              <strong>{money(value)}</strong>
+            </div>
+            <Bar value={value} max={max} />
           </div>
-          <progress
-            className="w-full accent-green-700"
-            value={Number(value)}
-            max={max}
-          />
-        </div>
-      ))}
+        ))}
+      </div>
     </section>
+  );
+}
+function Summary({
+  data,
+  filter,
+}: {
+  data: Overview;
+  filter: { from: string; to: string };
+}) {
+  const query = "?" + new URLSearchParams(filter);
+  const max = data.trend.reduce(
+    (n, t) => Math.max(n, Number(t.earned), Number(t.cost)),
+    0.01,
+  );
+  const cards = [
+    "Rental revenue",
+    "Collected",
+    "Operating costs",
+    "Completed jobs",
+  ];
+  const alerts = [
+    "Overdue",
+    "Breakdowns",
+    "Service alerts",
+    "Overdue tools",
+    "Low stock",
+  ];
+  const metrics = data.metrics;
+  return (
+    <>
+      <section className="grid gap-3">
+        <h2>Selected period</h2>
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+          {cards.map((key, i) => {
+            const Icon = [Banknote, Wallet, ReceiptText, ClipboardCheck][i];
+            const v = metrics[key];
+            return (
+              <Link
+                key={key}
+                to={links[key] + (i === 0 || i === 2 ? query : "")}
+                className="panel p-4 md:p-5 grid gap-3 hover:shadow-md min-w-0"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="rounded-lg bg-tint text-primary p-2">
+                    <Icon size={18} />
+                  </span>
+                  <ArrowUpRight size={16} className="text-secondary" />
+                </div>
+                <span className="font-medium text-secondary">{key}</span>
+                <strong className="text-lg md:text-2xl tabular-nums tracking-tight">
+                  {typeof v === "string" ? money(v) : v}
+                </strong>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+      <div className="grid xl:grid-cols-3 gap-4 items-start">
+        <section className="panel p-4 md:p-5 xl:col-span-2 min-w-0">
+          <h2>Monthly performance</h2>
+          <div className="flex gap-5 text-xs text-secondary my-4">
+            <span>
+              <span className="inline-block size-2 bg-primary rounded-full mr-1" />
+              Rental revenue
+            </span>
+            <span>
+              <span className="inline-block size-2 bg-amber-500 rounded-full mr-1" />
+              Operating costs
+            </span>
+          </div>
+          <div className="grid gap-4 max-h-72 overflow-auto pr-1">
+            {!data.trend.length && (
+              <p className="muted">
+                No activity for these dates. Try a different period or season.
+              </p>
+            )}
+            {data.trend.map((t) => (
+              <div
+                key={t.month}
+                className="grid items-center gap-x-3 gap-y-2 grid-cols-[auto_minmax(0,1fr)_auto] text-xs md:text-sm tabular-nums"
+              >
+                <strong className="row-span-2">
+                  {new Date(t.month + "-01T00:00:00Z").toLocaleDateString(
+                    "en-IN",
+                    {
+                      month: "short",
+                      year: "2-digit",
+                      timeZone: "Asia/Kolkata",
+                    },
+                  )}
+                </strong>
+                <Bar value={t.earned} max={max} />
+                <span className="text-right">{money(t.earned)}</span>
+                <Bar value={t.cost} max={max} expense />
+                <span className="text-right">{money(t.cost)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="panel p-4 md:p-5">
+          <h2 className="mb-3">Attention needed now</h2>
+          {alerts.map((key) => {
+            const v = metrics[key];
+            return (
+              <Link
+                key={key}
+                to={links[key]}
+                className="flex items-center gap-2 border-t py-3 hover:text-primary"
+              >
+                <span className="flex-1">{key}</span>
+                <strong
+                  className={
+                    "rounded-md px-2 py-1 tabular-nums " +
+                    (Number(v) > 0
+                      ? "bg-amber-50 text-amber-900"
+                      : "bg-tint text-primary")
+                  }
+                >
+                  {typeof v === "string" ? money(v) : v}
+                </strong>
+                <ChevronRight size={15} />
+              </Link>
+            );
+          })}
+        </section>
+      </div>
+      <section className="grid gap-3">
+        <h2>Current balances and operations</h2>
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          {[
+            "Outstanding",
+            "Active bookings",
+            "Equipment",
+            "Available",
+            "In operation",
+            "Maintenance",
+          ].map((key) => {
+            const v = metrics[key];
+            return (
+              <Link
+                key={key}
+                to={links[key] ?? "/fleet"}
+                className="panel p-4 hover:shadow-md"
+              >
+                <span className="text-secondary text-sm">{key}</span>
+                <div className="font-bold text-primary text-lg tabular-nums mt-2">
+                  {typeof v === "string" ? money(v) : v}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+      <div className="grid md:grid-cols-2 gap-4">
+        <Distribution
+          title="Current village balances"
+          items={data.villages}
+          to="/finance/khata"
+        />
+        <Distribution
+          title="Receipts by method"
+          items={data.methods}
+          to="/finance/payments"
+        />
+      </div>
+    </>
   );
 }
 export function Page({ page }: { page: FeaturePage }) {
@@ -91,10 +299,28 @@ export function Page({ page }: { page: FeaturePage }) {
   const data = query.data?.data;
   return (
     <div className="stack gap-5 [overflow-wrap:anywhere]">
-      <PageHeader page={page} />
-      <div className="panel p-4 flex gap-3 flex-wrap items-end">
+      <PageHeader page={page}>
+        <Link
+          className="font-semibold text-primary inline-flex items-center gap-1"
+          to="/reports"
+        >
+          Business reports <ArrowUpRight size={16} />
+        </Link>
+      </PageHeader>
+      <div className="panel p-3 md:p-4 flex gap-2 flex-wrap items-end [&_input]:max-w-full [&>*]:min-w-0">
         {[1, 7, 30].map((n) => (
-          <Button key={n} variant="outline" onClick={() => set(dates(n))}>
+          <Button
+            key={n}
+            aria-pressed={
+              filter.from === dates(n).from && filter.to === dates(n).to
+            }
+            variant={
+              filter.from === dates(n).from && filter.to === dates(n).to
+                ? "default"
+                : "outline"
+            }
+            onClick={() => set(dates(n))}
+          >
             {n === 1 ? "Today" : n + " days"}
           </Button>
         ))}
@@ -130,47 +356,15 @@ export function Page({ page }: { page: FeaturePage }) {
         <LoadingSkeleton />
       ) : (
         <>
-          {["Selected period", "Current balances and operations"].map(
-            (title, i) => (
-              <section key={title} className="stack gap-3">
-                <h2>{title}</h2>
-                <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-                  {Object.entries(data.metrics)
-                    .slice(i ? 4 : 0, i ? undefined : 4)
-                    .map(([k, v]) => (
-                      <Link
-                        className="panel p-4 hover:underline"
-                        to={links[k] ?? "/fleet"}
-                        key={k}
-                      >
-                        <span className="muted">{k}</span>
-                        <div className="text-xl text-primary font-bold">
-                          {typeof v === "number" ? v : money(v)}
-                        </div>
-                      </Link>
-                    ))}
-                </div>
-              </section>
-            ),
-          )}
-          <div className="grid lg:grid-cols-2 gap-4">
-            <Bars
-              title="Monthly rental income"
-              items={Object.fromEntries(
-                data.trend.map((t) => [t.month, t.earned]),
-              )}
-            />
-            <Bars
-              title="Monthly expenses"
-              items={Object.fromEntries(
-                data.trend.map((t) => [t.month, t.cost]),
-              )}
-            />
-            <Bars title="Current village balances" items={data.villages} />
-            <Bars title="Receipts by method" items={data.methods} />
-          </div>
-          <section className="panel p-5 stack gap-3">
-            <h2>Machine contribution</h2>
+          <Summary data={data} filter={filter} />
+          <section className="panel p-4 md:p-5 stack gap-3">
+            <Link
+              to={"/reports/machines?" + new URLSearchParams(filter)}
+              className="flex items-center justify-between"
+            >
+              <h2>Machine contribution</h2>
+              <ArrowUpRight size={16} />
+            </Link>
             <p>
               Revenue excludes tax. Costs include fuel, approved wages and
               recorded expenses. Utilization uses billable hours divided by{" "}
@@ -181,7 +375,7 @@ export function Page({ page }: { page: FeaturePage }) {
               <Link
                 key={r.id}
                 to={"/fleet/" + r.id}
-                className="grid sm:grid-cols-2 lg:grid-cols-5 border-b py-3 gap-2"
+                className="grid grid-cols-2 lg:grid-cols-5 border-t py-3 gap-2 hover:bg-tint tabular-nums"
               >
                 <strong>{r.name}</strong>
                 <span>
@@ -197,8 +391,15 @@ export function Page({ page }: { page: FeaturePage }) {
             <h2>Recent receipts</h2>
             {!data.payments.length && <p>No receipts during this period.</p>}
             {data.payments.map((p) => (
-              <Link key={p.id} to="/finance/payments">
-                {billDate(p.paidAt)} · {p.farmer.name} · {money(p.amount)}
+              <Link
+                key={p.id}
+                className="border-t pt-3 flex justify-between gap-3 hover:text-primary"
+                to="/finance/payments"
+              >
+                <span>
+                  {billDate(p.paidAt)} · {p.farmer.name}
+                </span>
+                <strong>{money(p.amount)}</strong>
               </Link>
             ))}
           </section>

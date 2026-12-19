@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "../../lib/db.js";
-import { invoiceTotals, Money, lineAmount } from "../finance/invoice-math.js";
+import { dashboardBill, postedAllocations } from "./financials.js";
+import { Money, lineAmount } from "../finance/invoice-math.js";
 export const period = z
   .strictObject({ from: z.iso.date(), to: z.iso.date() })
   .refine((x) => x.from <= x.to, "Select a valid reporting period.");
@@ -47,9 +48,7 @@ export async function overview(input: z.infer<typeof period>) {
               },
             },
           },
-          paymentAllocation_invoice: {
-            where: { payment: { status: "POSTED" } },
-          },
+          paymentAllocation_invoice: postedAllocations,
         },
       }),
       db.payment.findMany({
@@ -222,11 +221,7 @@ export async function overview(input: z.infer<typeof period>) {
     return trend.get(key)!;
   }
   for (const b of bills) {
-    const totals = invoiceTotals(
-      b.invoiceLine_invoice,
-      b.taxPercent,
-      b.paymentAllocation_invoice,
-    );
+    const totals = dashboardBill(b);
     outstanding = outstanding.plus(totals.outstanding);
     if (b.dueAt && b.dueAt < now) overdue = overdue.plus(totals.outstanding);
     const village = b.farmer.village.name;
@@ -245,15 +240,9 @@ export async function overview(input: z.infer<typeof period>) {
       if (b.dueAt && b.dueAt < now)
         a.overdue = a.overdue.plus(totals.outstanding);
     }
-    const damage = b.invoiceLine_invoice
-      .filter(
-        (l) =>
-          !l.jobId && !l.rentalId && l.description === "Damage beyond deposit",
-      )
-      .reduce((s, l) => s.plus(lineAmount(l)), zero());
-    revenue = revenue.plus(totals.subtotal).minus(damage);
+    revenue = revenue.plus(totals.earned);
     const bucket = month(b.issuedAt);
-    bucket.income = bucket.income.plus(totals.subtotal).minus(damage);
+    bucket.income = bucket.income.plus(totals.earned);
     for (const l of b.invoiceLine_invoice) {
       const m = machines.get(l.job?.allocation.equipmentId ?? "");
       if (m) m.revenue = m.revenue.plus(lineAmount(l));
@@ -337,9 +326,15 @@ export async function overview(input: z.infer<typeof period>) {
         cost: v.outlay.toFixed(2),
       })),
     rows,
-    methods: Object.fromEntries(methods),
-    villages: Object.fromEntries(villages),
-    payments: payments.slice(0, 6),
+    methods: Object.fromEntries(
+      [...methods].map(([k, v]) => [k, v.toFixed(2)]),
+    ),
+    villages: Object.fromEntries(
+      [...villages].map(([k, v]) => [k, v.toFixed(2)]),
+    ),
+    payments: payments
+      .slice(0, 6)
+      .map((p) => ({ ...p, amount: p.amount.toFixed(2) })),
     metrics: {
       "Rental revenue": revenue.toFixed(2),
       Collected: collected.toFixed(2),

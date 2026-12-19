@@ -23,7 +23,12 @@ const dates = (days: number) => ({
   to: day(Date.now()),
 });
 export function Page({ page }: { page: FeaturePage }) {
-  const [period, set] = useState(() => dates(30)),
+  const [period, set] = useState(() => {
+      const params = new URLSearchParams(window.location.search);
+      const from = params.get("from"),
+        to = params.get("to");
+      return from && to ? { from, to } : dates(30);
+    }),
     [q, search] = useState(""),
     [index, go] = useState(0),
     [sort, by] = useState("Name"),

@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useAccount } from "@/features/auth/hooks";
 import { PageHeader } from "@/components/shared/display";
@@ -25,7 +26,8 @@ type Stock = {
 export function Page({ page }: { page: FeaturePage }) {
   const owner = useAccount().role === "OWNER",
     [q, set] = useState(""),
-    [low, filter] = useState(false);
+    [params] = useSearchParams(),
+    [low, filter] = useState(params.get("stock") === "low");
   return (
     <>
       <PageHeader page={page} />
