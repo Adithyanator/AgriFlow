@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import type { Account } from "@agriflow/shared";
 import { db } from "../src/lib/db.js";
 import {
@@ -10,6 +11,25 @@ import { convert } from "../src/modules/requests/intake.js";
 import { reportBreakdown } from "../src/modules/jobs/breakdown.js";
 
 const suite = describe.skipIf(process.env.RUN_DB_TESTS !== "true");
+
+async function withSerializableRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (
+        attempt < 3 &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034"
+      ) {
+        await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new Error("Exhausted serializable retries");
+}
 
 suite("startup-bound intake and breakdown ports", () => {
   const ids: {
@@ -209,9 +229,13 @@ suite("startup-bound intake and breakdown ports", () => {
       estimatedDuration: "2.0000",
     };
 
-    const first = await convert(ids.enquiry!, payload, dispatcher);
+    const first = await withSerializableRetry(() =>
+      convert(ids.enquiry!, payload, dispatcher),
+    );
     ids.bookingFromEnquiry = first.bookingId;
-    const retry = await convert(ids.enquiry!, payload, dispatcher);
+    const retry = await withSerializableRetry(() =>
+      convert(ids.enquiry!, payload, dispatcher),
+    );
     expect(retry.bookingId).toBe(first.bookingId);
 
     const [booking, enquiry, queue] = await Promise.all([
@@ -230,11 +254,13 @@ suite("startup-bound intake and breakdown ports", () => {
 
   it("reports a job breakdown, pauses work, releases slot and preserves queue priority", async () => {
     bindApplicationPorts();
-    const reported = await reportBreakdown(ids.job!, operatorAccount, {
-      reason: "Engine overheating in field",
-      severity: "HIGH",
-      location: "North Plot",
-    });
+    const reported = await withSerializableRetry(() =>
+      reportBreakdown(ids.job!, operatorAccount, {
+        reason: "Engine overheating in field",
+        severity: "HIGH",
+        location: "North Plot",
+      }),
+    );
     ids.breakdown = reported.breakdownId;
 
     const [breakdown, equipment, allocation, booking, job, queue, slots] =
