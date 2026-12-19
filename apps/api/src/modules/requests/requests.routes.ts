@@ -15,7 +15,9 @@ import {
   updateRequest,
   intakePorts,
 } from "./intake.js";
+import { requestCollection } from "./collection.js";
 export const router = Router();
+router.get("/requests", authorize("requests"), requestCollection);
 router.get("/requests/summary", authorize("requests"), async (_req, res) => {
   const [pending, missed, callbacks, converted] = await Promise.all([
     db.enquiry.count({ where: { status: "PENDING" } }),

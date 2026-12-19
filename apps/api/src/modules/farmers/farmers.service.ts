@@ -14,7 +14,7 @@ export const listfarmers: Read = async () =>
       },
     })
   ).map((f) =>
-    row(f, f.name, "", {
+    row(f, f.name, f.active ? "ACTIVE" : "ARCHIVED", {
       Farmer: f.name,
       Phone: f.phone,
       Village: f.village.name,

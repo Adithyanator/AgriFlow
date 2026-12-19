@@ -286,7 +286,7 @@ export async function execute(
           !["IN_PROGRESS", "PAUSED", "AWAITING_CONFIRMATION"].includes(
             job.status,
           ) ||
-          job.farmerConfirmation_job
+          job.farmerConfirmation_job?.status === "CONFIRMED"
         )
           conflict("Approve adjustments before farmer confirmation.");
         const input = approvalInput.parse(body);
@@ -469,9 +469,8 @@ export async function execute(
           actualEnd: job.finishedAt?.toISOString(),
           completedAt: now.toISOString(),
           meteredHours: totals.meteredHours,
-          operatorWorkingHours: new Prisma.Decimal(
-            (job.finishedAt!.getTime() - job.startedAt!.getTime()) / 3600000,
-          ).toFixed(4),
+          operatorWorkingHours: new Prisma.Decimal(job.finishedAt!.getTime() - job.startedAt!.getTime())
+            .minus(job.jobDowntime_job.reduce((sum,d) => sum + (d.endedAt ? d.endedAt.getTime() - d.startedAt.getTime() : 0),0)).div(3600000).toFixed(4),
           fuelLogIds: job.fuelLog_job.map((f) => f.id),
           bookingId: booking.id,
           farmerId: booking.field.farmerId,

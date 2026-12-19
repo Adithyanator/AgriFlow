@@ -12,4 +12,5 @@ export const fieldInput = conversionInput.extend({
   name: z.string().trim().min(2).max(100),
   cropId: id,
   seasonId: id,
+  landmark: z.string().trim().max(500).optional(), notes: z.string().trim().max(2000).optional(), active: z.boolean().optional(),
 });

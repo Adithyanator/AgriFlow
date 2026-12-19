@@ -7,7 +7,7 @@ export const listfuel: Read = async (actor) =>
     await db.fuelLog.findMany({
       where:
         actor.role === "OPERATOR"
-          ? { job: { allocation: { operator: { userId: actor.id } } } }
+          ? { OR: [{ operator: { userId: actor.id } }, { job: { allocation: { operator: { userId: actor.id } } } }] }
           : {},
       include: {
         equipment: true,
@@ -50,28 +50,36 @@ export async function recordFuel(
 ) {
   return db.$transaction(
     async (tx) => {
-      const job = await getJob(tx, input.jobId, actor, true);
+      if (!['OWNER','OPERATOR'].includes(actor.role)) conflict('Fuel entry is not permitted for this role.');
+      const job = input.jobId ? await getJob(tx, input.jobId, actor, true) : null;
+      const equipment = await tx.equipment.findUnique({where:{id:input.equipmentId}});
+      if(!equipment || equipment.isAttachment) conflict('Select a valid powered machine.');
+      const operator = actor.role === 'OPERATOR' ? await tx.operator.findUnique({where:{userId:actor.id}}) : null;
+      if(!job && actor.role === 'OPERATOR' && (!operator || !await tx.resourceAllocation.findFirst({where:{operatorId:operator.id,equipmentId:input.equipmentId,status:'ACTIVE'}}))) conflict('You can only fill machines currently assigned to you.');
       const cost = fuelCost(input.liters, input.pricePerLiter);
       const existing = await tx.fuelLog.findUnique({
         where: { idempotencyKey: input.idempotencyKey },
       });
       if (existing) {
         if (
-          existing.jobId !== input.jobId ||
+          existing.jobId !== (input.jobId ?? null) ||
           existing.equipmentId !== input.equipmentId ||
           !existing.liters.eq(input.liters) ||
           !existing.cost.eq(cost) ||
+          !existing.pricePerLiter?.eq(input.pricePerLiter) ||
+          (existing.meterReading?.toString() ?? null) !== (input.meterReading ? new Prisma.Decimal(input.meterReading).toString() : null) ||
+          (existing.notes ?? '') !== (input.notes ?? '') ||
           existing.filledAt.toISOString() !==
             new Date(input.filledAt).toISOString()
         )
           conflict("Idempotency key was already used for different fuel data.");
         return existing;
       }
-      if (!["ASSIGNED", "IN_PROGRESS", "PAUSED"].includes(job.status))
+      if (job && !["ASSIGNED", "IN_PROGRESS", "PAUSED"].includes(job.status))
         conflict(
           "Fuel records are locked after work is submitted for confirmation.",
         );
-      if (job.allocation.equipmentId !== input.equipmentId)
+      if (job && job.allocation.equipmentId !== input.equipmentId)
         conflict("Fuel must be logged against the assigned machine.");
       if (new Date(input.filledAt) > new Date())
         conflict("Fuel fill cannot be in the future.");
@@ -79,7 +87,8 @@ export async function recordFuel(
         data: {
           idempotencyKey: input.idempotencyKey,
           pricePerLiter: input.pricePerLiter,
-          operatorId: job.allocation.operatorId,
+          operatorId: job?.allocation.operatorId ?? operator?.id,
+          meterReading: input.meterReading, notes: input.notes,
           jobId: input.jobId,
           equipmentId: input.equipmentId,
           liters: input.liters,

@@ -42,7 +42,7 @@ export function Inbox({ page }: { page: FeaturePage }) {
       api<Row[]>(
         "requests?" +
           new URLSearchParams({
-            q: [q, source].filter(Boolean).join(" "),
+            q, source,
             status,
             page: String(number),
             limit: "20",

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FormField } from "@/components/forms";
@@ -8,10 +9,21 @@ export function FarmerForm({
   farmer,
   onSaved,
 }: {
-  farmer?: { id: string; name: string; phone: string; villageId: string };
+  farmer?: {
+    id: string;
+    name: string;
+    phone: string;
+    villageId: string;
+    alternatePhone?: string | null;
+    address?: string | null;
+    language?: string | null;
+    notes?: string | null;
+    active?: boolean;
+  };
   onSaved?: () => void;
 }) {
   const navigate = useNavigate();
+  const [villageId,setVillage] = useState(farmer?.villageId ?? "");
   const [params] = useSearchParams();
   const options = useQuery({
     queryKey: ["field-options"],
@@ -31,6 +43,7 @@ export function FarmerForm({
         else navigate("/farmers/" + data.id);
       }}
       label={farmer ? "Update farmer" : "Register farmer"}
+      transform={v => ({ ...v, alternatePhone: v.alternatePhone || undefined, active: v.active === 'true' })}
     >
       <FormField label="Full name">
         <input
@@ -52,12 +65,19 @@ export function FarmerForm({
       </FormField>
       <Choices
         name="villageId"
+        value={villageId}
+        onChange={setVillage}
         label="Village / district"
         choices={options.data.data.villages.map((v) => ({
           id: v.id,
           name: v.name + " · " + v.district.name,
         }))}
       />
+      <FormField label="Alternate phone"><input name="alternatePhone" type="tel" defaultValue={farmer?.alternatePhone ?? ''}/></FormField>
+      <FormField label="Address or landmark"><input name="address" maxLength={500} defaultValue={farmer?.address ?? ''}/></FormField>
+      <FormField label="Preferred language"><select name="language" defaultValue={farmer?.language ?? 'hi'}><option value="hi">Hindi</option><option value="en">English</option></select></FormField>
+      <FormField label="Notes"><textarea name="notes" maxLength={2000} defaultValue={farmer?.notes ?? ''}/></FormField>
+      <FormField label="Farmer status"><select name="active" defaultValue={String(farmer?.active ?? true)}><option value="true">Active</option><option value="false">Archived — preserve history</option></select></FormField>
       <p className="muted">
         Existing phone numbers are checked before registration. Saved fields can
         be reused for future requests.

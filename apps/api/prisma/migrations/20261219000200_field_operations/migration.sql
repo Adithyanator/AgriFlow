@@ -79,6 +79,44 @@ CREATE UNIQUE INDEX "Enquiry_sourceJobId_key" ON "Enquiry"("sourceJobId");
 -- CreateIndex
 CREATE UNIQUE INDEX "FuelLog_idempotencyKey_key" ON "FuelLog"("idempotencyKey");
 
+-- AddForeignKey
+ALTER TABLE "FarmerGroup" ADD CONSTRAINT "FarmerGroup_representativeId_fkey" FOREIGN KEY ("representativeId") REFERENCES "Farmer"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "FarmerGroup" ADD CONSTRAINT "FarmerGroup_villageId_fkey" FOREIGN KEY ("villageId") REFERENCES "Village"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Enquiry" ADD CONSTRAINT "Enquiry_sourceJobId_fkey" FOREIGN KEY ("sourceJobId") REFERENCES "Job"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Enquiry" ADD CONSTRAINT "Enquiry_assignedStaffId_fkey" FOREIGN KEY ("assignedStaffId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Enquiry" ADD CONSTRAINT "Enquiry_cropId_fkey" FOREIGN KEY ("cropId") REFERENCES "Crop"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Enquiry" ADD CONSTRAINT "Enquiry_fieldId_fkey" FOREIGN KEY ("fieldId") REFERENCES "Field"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Enquiry" ADD CONSTRAINT "Enquiry_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "RentalService"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Enquiry" ADD CONSTRAINT "Enquiry_villageId_fkey" FOREIGN KEY ("villageId") REFERENCES "Village"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "RentalService" ADD CONSTRAINT "RentalService_followUpServiceId_fkey" FOREIGN KEY ("followUpServiceId") REFERENCES "RentalService"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "JobDowntime" ADD CONSTRAINT "JobDowntime_approvedById_fkey" FOREIGN KEY ("approvedById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "FarmerConfirmation" ADD CONSTRAINT "FarmerConfirmation_resolvedById_fkey" FOREIGN KEY ("resolvedById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "FarmerConfirmation" ADD CONSTRAINT "FarmerConfirmation_farmerId_fkey" FOREIGN KEY ("farmerId") REFERENCES "Farmer"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "FuelLog" ADD CONSTRAINT "FuelLog_operatorId_fkey" FOREIGN KEY ("operatorId") REFERENCES "Operator"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 -- Preserve existing field inputs. Missing legacy rules stay null and must be reviewed.
 UPDATE "Field" SET "acresPerUnit" = 1, "areaInAcres" = area WHERE unit = 'ACRE';
 UPDATE "Field" f SET "acresPerUnit" = r."acresPerUnit", "areaInAcres" = ROUND(f.area * r."acresPerUnit", 4)
