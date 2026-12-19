@@ -159,7 +159,12 @@ export function ResourcePage<P extends PageSpec>({
               retry={() => void result.refetch()}
             />
           ) : !rows.length ? (
-            <EmptyState />
+            <>
+              {Panel && page.path === "/farmer/bookings" && (
+                <Panel page={page} rows={rows} />
+              )}
+              <EmptyState />
+            </>
           ) : (
             <>
               {Panel && <Panel page={page} rows={rows} />}
