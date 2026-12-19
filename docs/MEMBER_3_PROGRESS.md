@@ -7,7 +7,7 @@
 | P0.5 | Integrated | Dashboard overview and India date boundaries. 160 tests passed with PostgreSQL. Chrome refresh at 1440px and 390px. Period income and costs use issued subtotals, posted receipts, fuel and Expense. Live balances and fleet counts are separate. Remaining work includes trend charts, fully filtered links, payroll and parts attribution. |
 | P1.1 | Tested | Owner fault reporting and service assignment, mechanic work, inspection and labour costs. Use Fleet after verification. Owner page refresh checks and input tests completed. PostgreSQL repair and inventory flow passed through owner inspection. |
 | P1.2 | Tested | 163 tests passed. 10 minus 3 left 7 on concurrent retry. Latest receipt cost on consumption, one Expense per movement. Inventory refresh checked at desktop and mobile. |
-| P1.3 | Pending | Tools |
+| P1.3 | Tested | 166 tests with PostgreSQL. Owner records physical refund. Damage alone reduces the deposit. Started 24-hour blocks for rent and late charge, immediate invoice due date. Confirm these assumptions with the business. Tagged damaged tools stay in repair. |
 | P2.1 | Pending | Payroll, claims and loans |
 | P2.2 | Pending | Reporting |
 
