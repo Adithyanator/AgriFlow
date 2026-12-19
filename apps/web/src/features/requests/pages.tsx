@@ -1,7 +1,5 @@
-import { ResourcePage } from "@/components/shared/ResourcePage";
 import type { FeaturePage } from "./types";
-import { useRecords } from "./hooks";
-import { options } from "./components";
+import { Inbox } from "./Inbox";
 export function Page({ page }: { page: FeaturePage }) {
-  return <ResourcePage page={page} useRecords={useRecords} options={options} />;
+  return <Inbox page={page} />;
 }

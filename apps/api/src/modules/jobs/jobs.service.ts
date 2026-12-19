@@ -12,7 +12,7 @@ export const listjobs: Read = async (actor) =>
       include: {
         allocation: {
           include: {
-            booking: { include: { field: { include: { farmer: true } } } },
+            booking: { include: { service: true, field: { include: { farmer: true, village: true } } } },
             equipment: true,
             attachment: true,
             operator: { include: { user: true } },
@@ -30,6 +30,13 @@ export const listjobs: Read = async (actor) =>
     return row(j, f.farmer.name, j.status, {
       Farmer: f.farmer.name,
       Field: f.name,
+      Village: f.village.name,
+      Service: a.booking.service.name,
+      "Estimated acres": a.booking.estimatedArea.toString(),
+      "Estimated hours": a.booking.estimatedDuration.toString(),
+      Started: j.startedAt?.toISOString(),
+      Finished: j.finishedAt?.toISOString(),
+      "Working hours": j.operatorWorkingHours?.toString(),
       Machine: a.equipment.name,
       Attachment: a.attachment?.name,
       Operator: a.operator.user.name,
@@ -40,7 +47,12 @@ export const listjobs: Read = async (actor) =>
       Downtime: j.jobDowntime_job.length + " stops",
       Diesel: j.fuelLog_job.map((v) => v.liters + " L").join(", "),
       Photo: j.jobPhoto_job.length,
-      Confirmation: j.farmerConfirmation_job ? "Confirmed" : "Pending",
+      Confirmation:
+        j.farmerConfirmation_job?.status === "DISPUTED"
+          ? "Disputed"
+          : j.farmerConfirmation_job
+            ? "Acknowledged"
+            : "Pending",
     });
   });
 
@@ -68,7 +80,10 @@ export async function savePhoto(
           },
         });
         if (!job) throw new HttpError(404, "NOT_FOUND", "Job not found.");
-        if (job.status === "COMPLETED")
+        if (
+          job.status === "COMPLETED" ||
+          job.status === "AWAITING_CONFIRMATION"
+        )
           throw new HttpError(409, "CONFLICT", "This job is closed.");
         return tx.jobPhoto.create({
           data: { jobId, storageKey: key },

@@ -37,6 +37,9 @@ const amount = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/);
 const quantity = z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
 const positive = quantity.refine((v) => Number(v) > 0);
 export const bookingInput = z.strictObject({
+  enquiryId: id.optional(),
+  originalRequestTimestamp: dateTime.optional(),
+  groupRateId: id.optional(),
   farmerId: id,
   fieldId: id,
   groupId: id.optional(),
@@ -63,6 +66,15 @@ export const allocationInput = z
 export const completedJob = z
   .strictObject({
     jobId: id,
+    fieldId: id.optional(),
+    attachmentId: id.optional(),
+    serviceId: id.optional(),
+    actualStart: dateTime.optional(),
+    actualEnd: dateTime.optional(),
+    completedAt: dateTime.optional(),
+    meteredHours: quantity.optional(),
+    operatorWorkingHours: quantity.optional(),
+    fuelLogIds: z.array(id).optional(),
     bookingId: id,
     farmerId: id,
     equipmentId: id,
