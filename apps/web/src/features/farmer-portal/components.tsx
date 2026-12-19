@@ -45,6 +45,50 @@ type BookingOptions = {
   }[];
 };
 
+type TaskPackage = {
+  id: string;
+  label: string;
+  hindi: string;
+  match: RegExp;
+  tools: string;
+  defaultNote: string;
+};
+
+const taskPackages: TaskPackage[] = [
+  {
+    id: "land-prep",
+    label: "Land Preparation",
+    hindi: "जुताई और खेत तैयारी",
+    match: /rotavator|tractor/i,
+    tools: "Tractor + Rotavator",
+    defaultNote: "Land preparation package (Tractor + Rotavator tilling)",
+  },
+  {
+    id: "sowing",
+    label: "Sowing Package",
+    hindi: "बुवाई पैकेज",
+    match: /seed drill|sowing/i,
+    tools: "Seed Drill + Tractor",
+    defaultNote: "Sowing package (Seed Drill setup)",
+  },
+  {
+    id: "harvest",
+    label: "Harvesting Package",
+    hindi: "कटाई पैकेज",
+    match: /harvester|reaper/i,
+    tools: "Combine Harvester / Straw Reaper",
+    defaultNote: "Harvesting package (Harvester + residue clearing)",
+  },
+  {
+    id: "crop-care",
+    label: "Spray & Field Tools",
+    hindi: "छिड़काव व छोटे औज़ार",
+    match: /small tools|sprayer|pump/i,
+    tools: "Knapsack Sprayers / Water Pump",
+    defaultNote: "Crop care package (Sprayer & field tools)",
+  },
+];
+
 function FarmerRequestBox() {
   const cache = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -135,6 +179,45 @@ function FarmerRequestBox() {
             if (!submit.isPending) submit.mutate();
           }}
         >
+          <div className="sm:col-span-2 grid gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
+              Quick task packages · आसान कार्य पैकेज
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {taskPackages.map((pkg) => {
+                const matched = opt?.services.find((s) =>
+                  pkg.match.test(s.name),
+                );
+                const selected = matched && serviceId === matched.id;
+                return (
+                  <button
+                    key={pkg.id}
+                    type="button"
+                    disabled={!matched}
+                    onClick={() => {
+                      if (!matched) return;
+                      setServiceId(matched.id);
+                      if (!notes.trim()) setNotes(pkg.defaultNote);
+                    }}
+                    className={cn(
+                      "rounded-lg border p-2.5 text-left transition-colors disabled:opacity-50",
+                      selected
+                        ? "bg-tint border-primary text-primary"
+                        : "bg-background hover:bg-tint/40 border-border",
+                    )}
+                  >
+                    <strong className="block text-xs">{pkg.label}</strong>
+                    <span className="block text-[11px] text-accent font-medium">
+                      {pkg.hindi}
+                    </span>
+                    <span className="block text-[11px] text-secondary mt-1">
+                      {pkg.tools}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <FormField label="Your field">
             <select
               required
