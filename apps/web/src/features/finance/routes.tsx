@@ -59,6 +59,5 @@ export const routes = [
     description:
       "Review refundable liabilities and damage deductions separately from revenue.",
     columns: ["Tool", "Holder", "Deposit", "Damage", "Refund", "Status"],
-    action: "Issue refund",
   },
 ] satisfies FeaturePage[];
