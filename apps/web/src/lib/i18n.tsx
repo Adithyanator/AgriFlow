@@ -335,7 +335,7 @@ const LanguageContext = createContext<LanguageContextValue>({
   hint: (_key, fallback) => fallback,
 });
 
-const STORAGE_KEY = "agriflow.lang";
+const STORAGE_KEY = "kiraya.lang";
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Language>(() => {

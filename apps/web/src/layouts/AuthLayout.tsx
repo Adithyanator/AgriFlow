@@ -9,9 +9,9 @@ export function AuthLayout() {
           <div className="flex items-center gap-3 font-bold tracking-tight text-2xl">
             <img src="/mark.svg" width="42" alt="" />
             <div>
-              <span>AgriFlow</span>
+              <span>KIRAYA</span>
               <span className="block text-[11px] font-medium tracking-widest uppercase text-gold">
-                Indore · धरती एग्री रेंटल्स
+                किराया · Dharti Agri Rentals
               </span>
             </div>
           </div>
@@ -29,7 +29,8 @@ export function AuthLayout() {
             every machine.
           </p>
           <p className="mt-5 text-sm text-[#dce8dc] max-w-md leading-relaxed">
-            Built for rural fleet operations, transparent digital khata, and
+            Kisan Implement Rental, Allocation &amp; Yield Accounting — built
+            for rural fleet operations, transparent digital khata, and
             field-verified billing.
           </p>
         </div>

@@ -104,12 +104,15 @@ export function AppSidebar({
     <div className="flex flex-col h-full bg-white">
       <div className="flex items-center justify-between gap-2 px-4 py-3.5 min-h-17 border-b bg-background/60">
         {!compact && (
-          <span className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-deep">
+          <span
+            className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-deep"
+            title="Kisan Implement Rental, Allocation & Yield Accounting"
+          >
             <img width="34" alt="" src="/mark.svg" />
             <span>
-              AgriFlow
+              KIRAYA
               <span className="block text-[10px] font-semibold uppercase tracking-widest text-accent leading-none mt-0.5">
-                Indore Operations
+                किराया · Indore Operations
               </span>
             </span>
           </span>
