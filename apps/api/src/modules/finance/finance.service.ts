@@ -53,6 +53,7 @@ type PaymentInput = {
   amount: string;
   method: "CASH" | "UPI";
   reference?: string;
+  paidAt?: string;
   allocations: { invoiceId: string; amount: string }[];
 };
 export async function recordPayment(actor: Account, input: PaymentInput) {
@@ -82,6 +83,9 @@ export async function recordPayment(actor: Account, input: PaymentInput) {
       });
       if (existing) {
         const same =
+          existing.status === "POSTED" &&
+          (!input.paidAt ||
+            existing.paidAt.getTime() === Date.parse(input.paidAt)) &&
           existing.farmerId === input.farmerId &&
           existing.amount.eq(amount) &&
           existing.method === input.method &&
@@ -101,6 +105,8 @@ export async function recordPayment(actor: Account, input: PaymentInput) {
           );
         return existing;
       }
+      if (input.reference)
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(1,hashtext(${input.reference}))::text`;
       if (
         input.reference &&
         (await tx.payment.findUnique({ where: { reference: input.reference } }))
@@ -127,7 +133,7 @@ export async function recordPayment(actor: Account, input: PaymentInput) {
         if (
           !invoice ||
           invoice.farmerId !== input.farmerId ||
-          !["ISSUED", "PARTIALLY_PAID", "PAID"].includes(invoice.status)
+          !["ISSUED", "PARTIALLY_PAID"].includes(invoice.status)
         )
           throw new HttpError(
             400,
@@ -156,7 +162,7 @@ export async function recordPayment(actor: Account, input: PaymentInput) {
           amount,
           method: input.method,
           status: "POSTED",
-          paidAt: new Date(),
+          paidAt: input.paidAt ? new Date(input.paidAt) : new Date(),
           paymentAllocation_payment: {
             create: locked.map(({ invoice, requested }) => ({
               invoiceId: invoice.id,

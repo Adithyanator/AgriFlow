@@ -2,8 +2,8 @@
 | Phase | State | Evidence |
 |---|---|---|
 | P0.2 | Integrated | Fleet on main |
-| P0.3 | Tested | 136 passed, lint, types, build and desktop/mobile invoice checks passed. Reviewed 93f7630. Keep core binding and validate at issue per coordination. Original work preserved in 45d313e. |
-| P0.4 | Tested; awaiting review | Cash/externally received UPI receipts, locked allocations, stable receipt UUIDs, idempotent retries, audit, scoped Khata, village totals, credit dates, in-app reminders and printable statements. 157 PostgreSQL-enabled tests passed; lint, typecheck and build passed. Chrome at 1440px and 390px verified payment submission with persisted allocations and payment/Khata/deposit screens without horizontal overflow or error alerts. Deposits show persisted liabilities/refunds; checkout, deductions and refund mutations remain P1.3. |
+| P0.3 | Integrated | 136 passed, lint, types, build and desktop/mobile invoice checks passed. Reviewed 93f7630. Keep core binding and validate at issue per coordination. Original work preserved in 45d313e. |
+| P0.4 | Tested | Local verification after reconciliation included 158 PostgreSQL-enabled tests and refreshed desktop/mobile routes.  Cash/externally received UPI receipts, locked allocations, stable receipt UUIDs, idempotent retries, audit, scoped Khata, village totals, credit dates, in-app reminders and printable statements. 157 PostgreSQL-enabled tests passed; lint, typecheck and build passed. Chrome at 1440px and 390px verified payment submission with persisted allocations and payment/Khata/deposit screens without horizontal overflow or error alerts. Deposits show persisted liabilities/refunds; checkout, deductions and refund mutations remain P1.3. |
 | P0.5 | Pending | Owner dashboard |
 | P1.1 | Pending | Maintenance |
 | P1.2 | Pending | Inventory |
@@ -15,7 +15,7 @@ States used are Pending, In progress, Implemented, Tested, Integrated and Blocke
 
 ## P0.4 evidence and boundaries
 
-- The supplied local draft was absent. Work started from clean main at `43a280d` on `feature/business-management`.
+- Reconciled the local alternative with upstream 6da0192. Keep the upstream settlement service as the only payment writer. Added dated receipts and individual print views.
 - Tests use a newly initialized isolated PostgreSQL cluster under `/tmp/agriflow-finance-test.q3oakD`, Unix socket port 55432, database `agriflow_finance_test`. The repository's default database was not used or reset.
 - Posting uses `ReadCommitted`, transaction-level advisory locking for receipt keys, and invoice row locks acquired in sorted order. Existing unique constraints protect references and keys. Invoice totals reuse the existing rounding policy; settlement closes harvest credit. The earlier untested draft's serializable transaction description is superseded.
 - New tests cover partial/full/multiple allocation, decimal rounding, invalid amounts, conflicting/identical retries, simultaneous duplicate retries, concurrent overpayment, rollback, authorization, farmer privacy, credit closure, and missing reminder recipients.

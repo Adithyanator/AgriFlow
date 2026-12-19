@@ -25,6 +25,13 @@ export const paymentInput = z
   .strictObject({
     idempotencyKey: z.string().trim().min(8).max(128),
     farmerId: z.string().uuid(),
+    paidAt: z.iso
+      .datetime({ offset: true })
+      .refine(
+        (v) => Date.parse(v) <= Date.now(),
+        "Payment cannot be in the future.",
+      )
+      .optional(),
     amount: receiptAmount,
     method: z.enum(["CASH", "UPI"]),
     reference: z.string().trim().min(1).max(128).optional(),

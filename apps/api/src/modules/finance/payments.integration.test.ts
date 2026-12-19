@@ -85,6 +85,25 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
       await db.invoiceLine.deleteMany({ where: { invoiceId: { in: ids } } });
       await db.invoice.deleteMany({ where: { id: { in: ids } } });
     });
+    it("persists the receipt date and rejects a conflicting retry", async () => {
+      const invoice = await bill("ISSUED", farmerId, "1", "3400");
+      const payment = {
+        ...input(invoice.id, "1000"),
+        paidAt: "2025-01-01T10:00:00+05:30",
+      };
+      const saved = await recordPayment(actor, payment);
+      expect(saved.paidAt.toISOString()).toBe("2025-01-01T04:30:00.000Z");
+      await expect(
+        recordPayment(actor, {
+          ...payment,
+          paidAt: "2025-01-02T10:00:00+05:30",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      const final = input(invoice.id, "2400");
+      const settled = await recordPayment(actor, final);
+      expect((await recordPayment(actor, final)).id).toBe(settled.id);
+      expect((await recordPayment(actor, payment)).id).toBe(saved.id);
+    });
     it("posts partial and full receipts, preserves stable retries and audit history", async () => {
       const b = await bill();
       const first = input(b.id, "40.10");

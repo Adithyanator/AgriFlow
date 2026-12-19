@@ -34,6 +34,8 @@ type Ledger = {
 };
 type Receipt = { id: string; amount: string; method: string };
 export function Settlement({ payments }: { payments: boolean }) {
+  const [paidAt, setPaidAt] = useState("");
+  const [printId, setPrintId] = useState("");
   const [q, setQ] = useState("");
   const [farmerId, setFarmerId] = useState("");
   const [amount, setAmount] = useState("");
@@ -76,6 +78,7 @@ export function Settlement({ payments }: { payments: boolean }) {
         farmerId,
         amount,
         method,
+        ...(paidAt ? { paidAt: paidAt + ":00+05:30" } : {}),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
         allocations: Object.entries(allocations)
           .filter(([, value]) => value !== "")
@@ -94,6 +97,7 @@ export function Settlement({ payments }: { payments: boolean }) {
       setAllocations({});
       setAmount("");
       setReference("");
+      setPaidAt("");
       setAttempt(null);
       await Promise.all([
         cache.invalidateQueries({ queryKey: ["ledger"] }),
@@ -103,6 +107,32 @@ export function Settlement({ payments }: { payments: boolean }) {
     },
   });
   const data = statement.data?.data;
+  const selected = data?.receipts.find((p) => p.id === printId);
+  if (selected && data)
+    return (
+      <article className="panel invoice-paper stack p-6 break-words">
+        <h1>Dharti Agri Rentals</h1>
+        <h2>Payment receipt</h2>
+        <p>{selected.id}</p>
+        <strong>
+          {data.farmer.name} · {data.farmer.village.name}
+        </strong>
+        <p>
+          {new Date(selected.paidAt).toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+          })}{" "}
+          IST
+        </p>
+        <h2>
+          Received ₹{selected.amount} · {selected.method}
+        </h2>
+        {selected.reference && <p>Reference {selected.reference}</p>}
+        <Button onClick={() => window.print()}>Print receipt</Button>
+        <Button variant="outline" onClick={() => setPrintId("")}>
+          Back to account
+        </Button>
+      </article>
+    );
   return (
     <div className="stack invoice-paper">
       <h1>{payments ? "Record cash or UPI receipt" : "Digital Khata"}</h1>
@@ -250,6 +280,13 @@ export function Settlement({ payments }: { payments: boolean }) {
                     <option value="UPI">UPI received externally</option>
                   </select>
                 </FormField>
+                <FormField label="Payment date and time (IST, defaults to now)">
+                  <input
+                    type="datetime-local"
+                    value={paidAt}
+                    onChange={(e) => setPaidAt(e.target.value)}
+                  />
+                </FormField>
                 <FormField label="Payment reference">
                   <input
                     required={method === "UPI"}
@@ -293,9 +330,14 @@ export function Settlement({ payments }: { payments: boolean }) {
           {data.receipts.map((p) => (
             <article key={p.id} className="border rounded p-3 break-words">
               <h3>Receipt {p.id}</h3>
+              <Button variant="outline" onClick={() => setPrintId(p.id)}>
+                View receipt
+              </Button>
               <p>
-                {new Date(p.paidAt).toLocaleString("en-IN")} · ₹{p.amount} ·{" "}
-                {p.method}
+                {new Date(p.paidAt).toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                })}{" "}
+                · ₹{p.amount} · {p.method}
               </p>
               <p>
                 {p.reference
