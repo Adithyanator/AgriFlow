@@ -60,7 +60,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")("seeded database", () => {
         await agent
           .post(base + "/bookings")
           .send({})
-          .expect(can(role, "bookings", true) ? 501 : 403);
+          .expect(can(role, "bookings", true) ? 400 : 403);
         await agent.post(base + "/auth/logout").expect(200);
         await agent.get(base + "/auth/me").expect(401);
       },

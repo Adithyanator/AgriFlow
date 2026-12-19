@@ -6,13 +6,23 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
-export async function api<T>(path: string, body?: unknown) {
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
+) {
   const form = body instanceof FormData;
+  const httpMethod = method ?? (body === undefined ? "GET" : "POST");
   const response = await fetch("/api/v1/" + path, {
     credentials: "same-origin",
-    method: body === undefined ? "GET" : "POST",
+    method: httpMethod,
     headers: form ? {} : { "Content-Type": "application/json" },
-    body: form ? body : JSON.stringify(body),
+    body:
+      body === undefined
+        ? undefined
+        : form
+          ? body
+          : JSON.stringify(body),
   });
   const result: ResponseBody<T> = await response.json();
   if (!result.success) {

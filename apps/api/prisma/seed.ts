@@ -126,6 +126,25 @@ async function seed() {
           minutes: 35,
         },
       });
+      for (const [o, d, min] of [
+        [0, 2, 45],
+        [0, 3, 40],
+        [1, 2, 55],
+        [2, 3, 30],
+        [3, 4, 25],
+        [4, 5, 35],
+        [5, 6, 40],
+        [6, 7, 30],
+      ] as const) {
+        await tx.villageTravelTime.create({
+          data: {
+            ...stamp(),
+            originId: locations[o].id,
+            destinationId: locations[d].id,
+            minutes: min,
+          },
+        });
+      }
       const soybean = await tx.crop.create({
         data: { ...stamp(), name: "Soybean" },
       });
@@ -308,49 +327,85 @@ async function seed() {
             },
           });
       const jobs = [];
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 20; i++) {
         const completed = i < 2,
           scheduled = i === 2,
-          queued = i === 3 || i === 4;
+          rescheduleReq = i === 12,
+          requested = i === 10 || i === 11,
+          queued = (i >= 3 && i <= 9) || i >= 13;
+        const serviceIdx = i < 12 ? 0 : i % 3;
         const booking = await tx.booking.create({
           data: {
-            ...stamp(i + 1),
+            ...stamp(Math.min(i + 1, 9)),
             fieldId: fields[i].id,
-            serviceId: rentals[0].id,
-            requestedDate: date(completed ? i + 3 : 10),
-            estimatedArea: 2,
-            estimatedDuration: 3,
+            serviceId: rentals[serviceIdx].id,
+            requestedDate: completed
+              ? date(i + 3, 3)
+              : scheduled
+                ? date(10, 3)
+                : i === 3
+                  ? date(8, 7)
+                  : date(10 + (i % 4), 4 + (i % 6)),
+            estimatedArea: 2 + (i % 4),
+            estimatedDuration: i < 3 ? 3 : 2 + (i % 3),
             status: completed
               ? "COMPLETED"
               : scheduled
                 ? "SCHEDULED"
-                : queued
-                  ? "QUEUED"
-                  : "REQUESTED",
-            appliedRentalRate: i < 3 ? 1000 : null,
+                : rescheduleReq
+                  ? "RESCHEDULE_REQUIRED"
+                  : requested
+                    ? "REQUESTED"
+                    : queued
+                      ? "QUEUED"
+                      : "REQUESTED",
+            appliedRentalRate:
+              i < 3 || i >= 12 ? services[serviceIdx][2] : null,
+            reason: rescheduleReq
+              ? "Heavy rainfall (108 mm) in Rau — review soil moisture before rescheduling"
+              : i === 5
+                ? "Phone-assisted request · urgent sowing window"
+                : i >= 16 && serviceIdx === 0
+                  ? "Attachment required"
+                  : null,
           },
         });
         await tx.bookingStatusHistory.create({
           data: {
-            ...stamp(i + 1),
+            ...stamp(Math.min(i + 1, 9)),
             actorId: dispatcher.id,
             status: booking.status,
             bookingId: booking.id,
           },
         });
-        if (queued)
+        if (queued || rescheduleReq) {
+          const urgency = i === 3 ? 5 : i === 5 ? 5 : 1 + (i % 4);
+          const weatherReady = !rescheduleReq && i !== 8;
+          const waitDays = Math.max(0, 10 - Math.min(i + 1, 9));
+          const waitingScore = Math.min(100, Math.round((waitDays / 7) * 100));
+          const urgencyScore = Math.round((urgency / 5) * 100);
+          const timeWindowScore = weatherReady ? 80 : 28;
+          const priority = Math.round(
+            waitingScore * 0.5 + urgencyScore * 0.3 + timeWindowScore * 0.2,
+          );
           await tx.queueEntry.create({
             data: {
-              ...stamp(i + 1),
+              ...stamp(Math.min(i + 1, 9)),
               bookingId: booking.id,
-              requestedAt: date(i + 1),
-              urgency: 6 - i,
-              priority: 5 - i,
-              weatherReady: i === 3,
-              estimatedMinutes: 60 * i,
+              requestedAt: date(Math.min(i + 1, 9)),
+              urgency,
+              priority,
+              weatherReady,
+              estimatedMinutes: 60 * (1 + (i % 4)),
             },
           });
+        }
         if (i >= 3) continue;
+        const scheduledStart = booking.requestedDate;
+        const scheduledEnd = new Date(
+          scheduledStart.getTime() +
+            Number(booking.estimatedDuration) * 60 * 60 * 1000,
+        );
         const allocation = await tx.resourceAllocation.create({
           data: {
             ...stamp(),
@@ -358,8 +413,8 @@ async function seed() {
             equipmentId: equipment[i].id,
             operatorId: operators[i === 2 ? 0 : i].id,
             attachmentId: equipment[17].id,
-            scheduledStart: booking.requestedDate,
-            scheduledEnd: date(completed ? i + 3 : 10, 6),
+            scheduledStart,
+            scheduledEnd,
             status: completed ? "RELEASED" : "ACTIVE",
           },
         });
@@ -616,6 +671,31 @@ async function seed() {
         ["tool.deposit", 1000, "Standard refundable deposit in INR"],
         ["tool.lateDailyRate", 50, "Illustrative daily charge in INR"],
         ["subsidy.harvesterPercent", 40, "Default scenario percentage"],
+        [
+          "queue.weights",
+          { waiting: 0.5, urgency: 0.3, timeWindow: 0.2 },
+          "AgriQueue priority weights (sum normalized automatically)",
+        ],
+        [
+          "queue.waitCapDays",
+          7,
+          "Maximum waiting days before waiting score reaches 100",
+        ],
+        [
+          "queue.starvationDays",
+          5,
+          "Days waited before starvation protection boost activates",
+        ],
+        [
+          "schedule.defaultTravelMinutes",
+          30,
+          "Default inter-village travel buffer when no explicit route exists",
+        ],
+        [
+          "weather.defaultThresholdMm",
+          100,
+          "Default rainfall review threshold (mm) when a crop has no custom rule",
+        ],
         [
           "demo.seed.v1",
           true,

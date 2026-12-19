@@ -70,6 +70,18 @@ export const errors: ErrorRequestHandler = (err, _req, res, _next) => {
       "CONFLICT",
       "Duplicate, conflicting or invalid record.",
     );
+  const pgCode =
+    err && typeof err === "object"
+      ? (err as { code?: string; meta?: { code?: string } }).code ??
+        (err as { meta?: { code?: string } }).meta?.code
+      : undefined;
+  if (pgCode === "23P01" || pgCode === "40001")
+    return fail(
+      res,
+      409,
+      "CONFLICT",
+      "Resource is already allocated for this time interval.",
+    );
   if (err instanceof Prisma.PrismaClientInitializationError)
     return fail(res, 503, "DATABASE_UNAVAILABLE", "Database unavailable.");
   console.error(err instanceof Error ? err.name : "Unexpected error");

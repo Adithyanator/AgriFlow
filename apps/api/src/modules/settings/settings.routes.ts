@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { resource } from "../../lib/resources.js";
-import { settings } from "./settings.controller.js";
+import { authorize } from "../../middleware/auth.js";
+import { settings, listDetailed, save } from "./settings.controller.js";
 
 export const router = Router();
-router.use(resource("settings", settings));
+router.get("/settings/all", authorize("settings"), listDetailed);
+router.use(resource("settings", settings, [save]));
