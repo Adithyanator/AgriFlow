@@ -16,7 +16,6 @@ export const routes = [
     resource: "invoices",
     description: "Inspect usage-based bills and partial settlements.",
     columns: ["Bill", "Farmer", "Total", "Outstanding", "Due", "Status"],
-    action: "Generate invoice",
   },
   {
     path: "/finance/invoices/:id",
@@ -33,7 +32,6 @@ export const routes = [
       "Due",
       "Status",
     ],
-    action: "Record payment",
   },
   {
     path: "/finance/payments",
