@@ -103,6 +103,10 @@ suite("Member 2 database workflows", () => {
       await db.booking.deleteMany({ where: { id: fixtureIds.booking } });
     }
     if (fixtureIds.farmer) {
+      await db.farmerGroup.updateMany({
+        where: { representativeId: fixtureIds.farmer },
+        data: { representativeId: null },
+      });
       await db.enquiry.deleteMany({ where: { farmerId: fixtureIds.farmer } });
       await db.farmerGroupMember.deleteMany({
         where: { farmerId: fixtureIds.farmer },
