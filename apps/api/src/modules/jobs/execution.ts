@@ -133,6 +133,7 @@ export async function proof(jobId: string, actor: Account) {
     status: job.status,
     farmerId: booking.field.farmerId,
     farmer: booking.field.farmer.name,
+    farmerPhone: booking.field.farmer.phone,
     field: booking.field.name,
     village: booking.field.village.name,
     bookingId: booking.id,

@@ -278,8 +278,62 @@ function FarmerRequestBox() {
   );
 }
 
+function FarmerSummaryBox() {
+  const { data } = useQuery({
+    queryKey: ["farmer-summary"],
+    queryFn: () =>
+      api<{
+        billed: string;
+        collected: string;
+        outstanding: string;
+        overdue: string;
+      }>("farmer-portal/summary"),
+  });
+  const totals = data?.data;
+  if (!totals) return null;
+  return (
+    <section className="passbook-sheet p-4 sm:p-5 stack gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="eyebrow text-accent">मेरा खाता · Khata Summary</p>
+          <h2 className="text-base mt-0.5">Account &amp; Harvest Credit</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/farmer/rentals">Tools &amp; Rentals</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/farmer/invoices">My Bills</Link>
+          </Button>
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          ["Total billed", totals.billed],
+          ["Paid", totals.collected],
+          ["Outstanding", totals.outstanding],
+          ["Overdue", totals.overdue],
+        ].map(([label, val]) => (
+          <div
+            key={label}
+            className="rounded-lg bg-white border border-border p-3"
+          >
+            <dt className="text-xs font-semibold uppercase tracking-wider text-secondary">
+              {label}
+            </dt>
+            <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+              ₹{val}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function BookingTracker({ page, rows }: { page: PageSpec; rows: Row[] }) {
   const { t } = useLanguage();
+  if (page.path === "/farmer") return <FarmerSummaryBox />;
   if (page.path !== "/farmer/bookings") return null;
   const active =
     rows.find((r) => !["COMPLETED", "CANCELLED"].includes(r.status)) ?? rows[0];
@@ -338,4 +392,8 @@ function BookingTracker({ page, rows }: { page: PageSpec; rows: Row[] }) {
 export const options: FeatureOptions = {
   label: "Farmer Dashboard",
   Panel: BookingTracker,
+  detail: {
+    "/farmer": "/finance/invoices/",
+    "/farmer/invoices": "/finance/invoices/",
+  },
 };

@@ -84,6 +84,15 @@ it.skipIf(process.env.RUN_DB_TESTS !== "true")(
       await dispatcherAgent
         .get("/api/v1/farmer-portal/rentals")
         .expect(403);
+
+      const summaryRes = await farmerAgent
+        .get("/api/v1/farmer-portal/summary")
+        .expect(200);
+      expect(typeof summaryRes.body.data.billed).toBe("string");
+      expect(typeof summaryRes.body.data.outstanding).toBe("string");
+      await dispatcherAgent
+        .get("/api/v1/farmer-portal/summary")
+        .expect(403);
     } finally {
       await db.notification.deleteMany({
         where: {

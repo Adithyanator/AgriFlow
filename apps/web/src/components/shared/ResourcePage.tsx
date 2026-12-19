@@ -160,9 +160,10 @@ export function ResourcePage<P extends PageSpec>({
             />
           ) : !rows.length ? (
             <>
-              {Panel && page.path === "/farmer/bookings" && (
-                <Panel page={page} rows={rows} />
-              )}
+              {Panel &&
+                ["/farmer", "/farmer/bookings"].includes(page.path) && (
+                  <Panel page={page} rows={rows} />
+                )}
               <EmptyState />
             </>
           ) : (

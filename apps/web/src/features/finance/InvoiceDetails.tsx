@@ -255,10 +255,12 @@ export function InvoiceDetails({
       <div className="print:hidden stack gap-4">
         <Link
           className="inline-flex gap-2 items-center font-semibold text-primary"
-          to="/finance/invoices"
+          to={
+            account.role === "FARMER" ? "/farmer/invoices" : "/finance/invoices"
+          }
         >
           <ArrowLeft size={16} />
-          Invoices
+          {account.role === "FARMER" ? "My Bills" : "Invoices"}
         </Link>
         <PageHeader page={page}>
           {bill && !query.error && (

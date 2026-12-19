@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   self,
+  summary,
   bookingOptions,
   createRequest,
   updateRequest,
@@ -9,6 +10,7 @@ import {
 } from "./farmer-portal.controller.js";
 export const router = Router()
   .get("/farmer-portal", self)
+  .get("/farmer-portal/summary", summary)
   .get("/farmer-portal/booking-options", bookingOptions)
   .get("/farmer-portal/rentals", rentalsCatalog)
   .post("/farmer-portal/requests", createRequest)
