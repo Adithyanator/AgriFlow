@@ -2,15 +2,17 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { human, cn, display } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import type { PageSpec } from "@/config/pages";
 export function Breadcrumbs({ page }: { page: PageSpec }) {
   const segment = useLocation().pathname.split("/")[1];
+  const { t } = useLanguage();
   return (
     <nav
       aria-label="Breadcrumb"
       className="flex items-center gap-1.5 text-xs text-secondary mb-4 flex-wrap"
     >
-      <Link to="/">Workspace</Link>
+      <Link to="/">{t("Workspace")}</Link>
       <ChevronRight size={13} />
       {page.path.lastIndexOf("/") > 0 && (
         <>
@@ -18,7 +20,7 @@ export function Breadcrumbs({ page }: { page: PageSpec }) {
           <ChevronRight size={13} />
         </>
       )}
-      <span aria-current="page">{page.title}</span>
+      <span aria-current="page">{t(page.title)}</span>
     </nav>
   );
 }
@@ -29,12 +31,13 @@ export function PageHeader({
   page: PageSpec;
   children?: ReactNode;
 }) {
+  const { t } = useLanguage();
   return (
     <header>
       <Breadcrumbs page={page} />
       <div className="flex justify-between gap-4 flex-wrap items-center">
         <div className="max-w-2xl">
-          <h1>{page.title}</h1>
+          <h1 title={page.description}>{t(page.title)}</h1>
           <p className="muted mt-1.5">{page.description}</p>
         </div>
         {children}

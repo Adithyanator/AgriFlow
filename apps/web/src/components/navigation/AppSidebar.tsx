@@ -30,6 +30,7 @@ import { useAccount } from "@/features/auth/hooks";
 import { allowedPages } from "@/config/pages";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 const icons: Record<string, typeof FileText> = {
   dashboard: LayoutDashboard,
   requests: MessagesSquare,
@@ -98,6 +99,7 @@ export function AppSidebar({
   close?: () => void;
 }) {
   const all = allowedPages(useAccount().role);
+  const { t } = useLanguage();
   return (
     <div className="flex flex-col h-full bg-white">
       <div className="flex items-center justify-between gap-2 px-4 py-3.5 min-h-17 border-b bg-background/60">
@@ -137,7 +139,7 @@ export function AppSidebar({
             <div key={group} className="mb-4 pt-1">
               {!compact && (
                 <h2 className="eyebrow px-3 mb-2 text-[10px]! text-accent/90">
-                  {group}
+                  {t(group)}
                 </h2>
               )}
               {entries.map((p) => {
@@ -154,7 +156,7 @@ export function AppSidebar({
                 return (
                   <NavLink
                     end={["/farmer", "/operator"].includes(p.path)}
-                    title={p.title}
+                    title={t(name) + " — " + p.description}
                     aria-label={p.title}
                     key={p.path}
                     onClick={close}
@@ -170,7 +172,7 @@ export function AppSidebar({
                     }
                   >
                     <Icon size={18} strokeWidth={1.9} />
-                    {!compact && name}
+                    {!compact && t(name)}
                   </NavLink>
                 );
               })}

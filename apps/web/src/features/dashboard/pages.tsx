@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingSkeleton, ErrorState } from "@/components/shared/states";
 import { FormField } from "@/components/forms";
 import { money, billDate } from "../finance/invoice-display";
+import { useLanguage } from "@/lib/i18n";
 import type { FeaturePage } from "./types";
 type Overview = {
   capacity: number;
@@ -93,6 +94,7 @@ function Distribution({
   items: Record<string, string>;
   to: string;
 }) {
+  const { t } = useLanguage();
   const entries = Object.entries(items).sort(
     (a, b) => Number(b[1]) - Number(a[1]),
   );
@@ -103,7 +105,7 @@ function Distribution({
         to={to}
         className="flex items-center justify-between gap-2 mb-4 hover:underline"
       >
-        <h2>{title}</h2>
+        <h2>{t(title)}</h2>
         <ArrowUpRight size={16} />
       </Link>
       <div className="grid gap-4 max-h-64 overflow-y-auto pr-1">
@@ -128,6 +130,7 @@ function Summary({
   data: Overview;
   filter: { from: string; to: string };
 }) {
+  const { t, hint } = useLanguage();
   const query = "?" + new URLSearchParams(filter);
   const max = data.trend.reduce(
     (n, t) => Math.max(n, Number(t.earned), Number(t.cost)),
@@ -150,7 +153,7 @@ function Summary({
   return (
     <>
       <section className="grid gap-3">
-        <h2>Selected period</h2>
+        <h2>{t("Selected period")}</h2>
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
           {cards.map((key, i) => {
             const Icon = [Banknote, Wallet, ReceiptText, ClipboardCheck][i];
@@ -164,6 +167,7 @@ function Summary({
             return (
               <Link
                 key={key}
+                title={hint(key)}
                 to={links[key] + (i === 0 || i === 2 ? query : "")}
                 className={
                   "panel border-t-4 " +
@@ -177,7 +181,7 @@ function Summary({
                   </span>
                   <ArrowUpRight size={16} className="text-secondary" />
                 </div>
-                <span className="font-medium text-secondary">{key}</span>
+                <span className="font-medium text-secondary">{t(key)}</span>
                 <strong className="text-xl md:text-2xl tabular-nums tracking-tight text-foreground">
                   {typeof v === "string" ? money(v) : v}
                 </strong>
@@ -188,15 +192,15 @@ function Summary({
       </section>
       <div className="grid xl:grid-cols-3 gap-4 items-start">
         <section className="panel p-4 md:p-5 xl:col-span-2 min-w-0">
-          <h2>Monthly performance</h2>
+          <h2>{t("Monthly performance")}</h2>
           <div className="flex gap-5 text-xs text-secondary my-4">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <span className="inline-block size-2.5 bg-primary rounded-full" />
-              Rental revenue
+              {t("Rental revenue")}
             </span>
             <span className="inline-flex items-center gap-1.5 font-medium">
               <span className="inline-block size-2.5 bg-accent rounded-full" />
-              Operating costs
+              {t("Operating costs")}
             </span>
           </div>
           <div className="grid gap-4 max-h-72 overflow-auto pr-1">
@@ -229,16 +233,17 @@ function Summary({
           </div>
         </section>
         <section className="panel p-4 md:p-5">
-          <h2 className="mb-3">Attention needed now</h2>
+          <h2 className="mb-3">{t("Attention needed now")}</h2>
           {alerts.map((key) => {
             const v = metrics[key];
             return (
               <Link
                 key={key}
+                title={hint(key)}
                 to={links[key]}
                 className="flex items-center gap-2 border-t py-3 hover:text-primary"
               >
-                <span className="flex-1">{key}</span>
+                <span className="flex-1">{t(key)}</span>
                 <strong
                   className={
                     "rounded-md px-2 py-1 tabular-nums " +
@@ -256,7 +261,7 @@ function Summary({
         </section>
       </div>
       <section className="grid gap-3">
-        <h2>Current balances and operations</h2>
+        <h2>{t("Current balances and operations")}</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           {[
             "Outstanding",
@@ -270,10 +275,11 @@ function Summary({
             return (
               <Link
                 key={key}
+                title={hint(key)}
                 to={links[key] ?? "/fleet"}
                 className="panel p-4 hover:shadow-md"
               >
-                <span className="text-secondary text-sm">{key}</span>
+                <span className="text-secondary text-sm">{t(key)}</span>
                 <div className="font-bold text-primary text-lg tabular-nums mt-2">
                   {typeof v === "string" ? money(v) : v}
                 </div>
@@ -298,6 +304,7 @@ function Summary({
   );
 }
 export function Page({ page }: { page: FeaturePage }) {
+  const { t } = useLanguage();
   const [filter, set] = useState(() => dates(30));
   const valid = !!filter.from && !!filter.to && filter.from <= filter.to;
   const query = useQuery({
@@ -314,7 +321,7 @@ export function Page({ page }: { page: FeaturePage }) {
           className="font-semibold text-primary inline-flex items-center gap-1"
           to="/reports"
         >
-          Business reports <ArrowUpRight size={16} />
+          {t("Business reports")} <ArrowUpRight size={16} />
         </Link>
       </PageHeader>
       <div className="panel p-3 md:p-4 flex gap-2 flex-wrap items-end [&_input]:max-w-full [&>*]:min-w-0">
@@ -331,11 +338,11 @@ export function Page({ page }: { page: FeaturePage }) {
             }
             onClick={() => set(dates(n))}
           >
-            {n === 1 ? "Today" : n + " days"}
+            {n === 1 ? t("Today") : t(n + " days")}
           </Button>
         ))}
         {(["from", "to"] as const).map((k) => (
-          <FormField key={k} label={k === "from" ? "From" : "Through"}>
+          <FormField key={k} label={t(k === "from" ? "From" : "Through")}>
             <input
               type="date"
               value={filter[k]}

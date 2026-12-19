@@ -7,8 +7,10 @@ import { loginSchema, type LoginInput } from "@agriflow/shared";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/forms";
 import { login } from "./api";
+import { useLanguage } from "@/lib/i18n";
 export function LoginForm() {
   const cache = useQueryClient();
+  const { t } = useLanguage();
   const {
     register,
     handleSubmit,
@@ -29,7 +31,7 @@ export function LoginForm() {
   });
   return (
     <form onSubmit={submit} className="grid gap-5" noValidate>
-      <FormField label="Email address" error={errors.email?.message}>
+      <FormField label={t("Email address")} error={errors.email?.message}>
         <input
           type="email"
           autoComplete="username"
@@ -37,7 +39,7 @@ export function LoginForm() {
           {...register("email")}
         />
       </FormField>
-      <FormField label="Password" error={errors.password?.message}>
+      <FormField label={t("Password")} error={errors.password?.message}>
         <span className="relative">
           <input
             className="w-full pr-12!"
@@ -62,7 +64,7 @@ export function LoginForm() {
         </p>
       )}
       <Button size="lg" disabled={isSubmitting}>
-        {isSubmitting ? "Signing in…" : "Sign in"}
+        {isSubmitting ? t("Signing in…") : t("Sign in")}
         <ArrowRight />
       </Button>
     </form>

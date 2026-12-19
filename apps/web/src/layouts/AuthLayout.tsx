@@ -1,10 +1,11 @@
 import { Outlet } from "react-router-dom";
 import { Tractor } from "lucide-react";
+import { LanguageSwitcher } from "@/components/navigation/LanguageSwitcher";
 export function AuthLayout() {
   return (
     <main className="min-h-dvh grid lg:grid-cols-[1.08fr_1fr] bg-background">
       <div className="relative bg-deep text-white overflow-hidden flex flex-col justify-between p-6 sm:p-8 lg:p-14 max-lg:min-h-36">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3 font-bold tracking-tight text-2xl">
             <img src="/mark.svg" width="42" alt="" />
             <div>
@@ -14,9 +15,7 @@ export function AuthLayout() {
               </span>
             </div>
           </div>
-          <span className="lg:hidden rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-[#f6e4b8]">
-            Field ERP
-          </span>
+          <LanguageSwitcher dark />
         </div>
         <div className="hidden lg:block mb-[42%] relative z-10">
           <p className="uppercase tracking-[.22em] text-xs font-semibold text-gold mb-4">

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/forms";
 import "./invoice-print.css";
 import { CreditActions } from "./CreditActions";
+import { useLanguage } from "@/lib/i18n";
 
 type Farmer = { id: string; name: string; village: { name: string } };
 type Ledger = {
@@ -34,6 +35,7 @@ type Ledger = {
 };
 type Receipt = { id: string; amount: string; method: string };
 export function Settlement({ payments }: { payments: boolean }) {
+  const { t, hint } = useLanguage();
   const [paidAt, setPaidAt] = useState("");
   const [printId, setPrintId] = useState("");
   const [q, setQ] = useState("");
@@ -135,7 +137,11 @@ export function Settlement({ payments }: { payments: boolean }) {
     );
   return (
     <div className="stack invoice-paper">
-      <h1>{payments ? "Record cash or UPI receipt" : "Digital Khata"}</h1>
+      <h1 title={hint("Digital Khata")}>
+        {payments
+          ? t("Record cash or UPI receipt")
+          : t("Digital Khata")}
+      </h1>
       <p>
         UPI records a payment received externally. It does not initiate a bank
         transfer.
