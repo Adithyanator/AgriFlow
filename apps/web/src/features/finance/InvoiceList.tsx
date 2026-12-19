@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   Banknote,
@@ -60,6 +60,7 @@ function Totals({ data }: { data: Summary }) {
   );
 }
 function Bills({ bills }: { bills: Bill[] }) {
+  const navigate = useNavigate();
   return (
     <div className="panel overflow-x-auto">
       <table className="w-full max-lg:block" aria-label="Invoices">
@@ -89,7 +90,16 @@ function Bills({ bills }: { bills: Bill[] }) {
           {bills.map((b) => (
             <tr
               key={b.id}
-              className="hover:bg-background max-lg:grid max-lg:grid-cols-2 max-lg:p-4 max-lg:gap-3 max-lg:border-b last:border-0 max-lg:[&_td]:border-0 max-lg:[&_td]:p-0 [overflow-wrap:anywhere]"
+              onClick={(e) => {
+                if (
+                  e.target instanceof HTMLElement &&
+                  e.target.closest("a, button")
+                )
+                  return;
+                navigate("/finance/invoices/" + b.id);
+              }}
+              title="Click to open invoice details"
+              className="cursor-pointer hover:bg-tint/75 active:bg-tint transition-colors max-lg:grid max-lg:grid-cols-2 max-lg:p-4 max-lg:gap-3 max-lg:border-b last:border-0 max-lg:[&_td]:border-0 max-lg:[&_td]:p-0 [overflow-wrap:anywhere]"
             >
               <td className="max-lg:col-span-2">
                 <Link
