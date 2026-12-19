@@ -1,0 +1,62 @@
+import type { FeaturePage } from "./types";
+export const routes = [
+  {
+    path: "/tools",
+    title: "Tool Inventory",
+    roles: ["OWNER", "DISPATCHER"],
+    resource: "tools",
+    description: "Review individually tagged tools and current availability.",
+    columns: ["Tool", "Code", "Status"],
+    action: "Check out>/tools/checkout",
+  },
+  {
+    path: "/tools/rentals",
+    title: "Tool Rentals",
+    roles: ["OWNER", "DISPATCHER"],
+    resource: "tool-rentals",
+    description: "Track holders, condition records and expected returns.",
+    columns: ["Tool", "Holder", "Due", "Deposit", "Status"],
+    action: "Check out>/tools/checkout",
+  },
+  {
+    path: "/tools/checkout",
+    title: "Tool Checkout",
+    roles: ["OWNER", "DISPATCHER"],
+    resource: "tool-rentals",
+    description: "Record a handover and collect the configured deposit.",
+    columns: [
+      "Tool",
+      "Farmer",
+      "Checkout condition",
+      "Expected return",
+      "Deposit",
+    ],
+    action: "Check out tool",
+  },
+  {
+    path: "/tools/returns",
+    title: "Tool Returns",
+    roles: ["OWNER", "DISPATCHER"],
+    resource: "tool-rentals",
+    description:
+      "Inspect returns and review late fees, damage deductions and refund.",
+    columns: [
+      "Rental",
+      "Return condition",
+      "Late days",
+      "Late charges",
+      "Damage",
+      "Refund",
+    ],
+    action: "Confirm return",
+  },
+  {
+    path: "/tools/overdue",
+    title: "Overdue Rentals",
+    roles: ["OWNER", "DISPATCHER"],
+    resource: "tool-rentals",
+    description: "Find overdue tools and contact current holders.",
+    columns: ["Tool", "Holder", "Due", "Deposit", "Status"],
+    action: "Record return>/tools/returns",
+  },
+] satisfies FeaturePage[];

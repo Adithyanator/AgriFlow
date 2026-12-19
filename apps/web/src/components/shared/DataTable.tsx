@@ -1,0 +1,126 @@
+import type { Row } from "@agriflow/shared";
+import { Link } from "react-router-dom";
+import { display } from "@/lib/utils";
+import { StatusBadge } from "./display";
+import { Button } from "@/components/ui/button";
+export function Facts({ row, columns }: { row: Row; columns: string[] }) {
+  return (
+    <dl className="grid gap-3">
+      {columns.map((c) => (
+        <div key={c} className="flex gap-3 justify-between items-center">
+          <dt className="text-secondary">{c}</dt>
+          <dd className="text-right break-words min-w-0">{cell(row, c)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+function cell(row: Row, c: string) {
+  const text = row.values[c] || "—";
+  return c === "Status" && row.status ? (
+    <StatusBadge status={row.status} />
+  ) : (
+    display(text)
+  );
+}
+export function DataTable({
+  rows,
+  columns,
+  detail,
+  onSelect,
+}: {
+  rows: Row[];
+  columns: string[];
+  detail?: string;
+  onSelect?: (row: Row) => void;
+}) {
+  function title(r: Row) {
+    const name = cell(r, columns[0]);
+    return detail ? (
+      <Link
+        className="text-primary hover:underline font-semibold"
+        to={detail + r.id}
+      >
+        {name}
+      </Link>
+    ) : onSelect ? (
+      <button
+        className="text-left text-primary font-semibold hover:underline"
+        onClick={() => onSelect(r)}
+      >
+        {name}
+      </button>
+    ) : (
+      name
+    );
+  }
+  return (
+    <>
+      <div className="hidden md:block panel overflow-auto">
+        <table className="w-full">
+          <thead>
+            <tr>
+              {columns.map((c) => (
+                <th key={c}>{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="hover:bg-background">
+                {columns.map((c, i) => (
+                  <td key={c} className="max-w-xs break-words">
+                    {i ? cell(r, c) : title(r)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-3 md:hidden">
+        {rows.map((r) => (
+          <article className="panel p-4" key={r.id}>
+            <h2 className="mb-3">{title(r)}</h2>
+            <Facts row={r} columns={columns.slice(1)} />
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
+export function Pagination({
+  page,
+  limit,
+  total,
+  onChange,
+}: {
+  page: number;
+  limit: number;
+  total: number;
+  onChange: (p: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between flex-wrap gap-2">
+      <span className="muted">
+        {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}
+      </span>
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          disabled={page === 1}
+          onClick={() => onChange(page - 1)}
+        >
+          Previous
+        </Button>
+        <Button
+          variant="outline"
+          disabled={page * limit >= total}
+          onClick={() => onChange(page + 1)}
+        >
+          Next
+        </Button>
+      </div>
+    </div>
+  );
+}

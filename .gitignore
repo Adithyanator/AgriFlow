@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+apps/api/uploads/*
+/uploads/
+!apps/api/uploads/.gitkeep
+.local/
+.DS_Store
+.vscode/
+.idea/

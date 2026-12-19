@@ -1,0 +1,1305 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  DISPATCHER
+  OPERATOR
+  MECHANIC
+  FARMER
+}
+
+enum BookingStatus {
+  REQUESTED
+  QUEUED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  RESCHEDULE_REQUIRED
+  CANCELLED
+}
+
+enum JobStatus {
+  ASSIGNED
+  IN_PROGRESS
+  PAUSED
+  AWAITING_CONFIRMATION
+  COMPLETED
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  RESERVED
+  IN_USE
+  MAINTENANCE
+  BREAKDOWN
+  RETIRED
+}
+
+enum ToolRentalStatus {
+  ACTIVE
+  OVERDUE
+  RETURNED
+  SETTLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum BreakdownStatus {
+  REPORTED
+  ASSIGNED
+  IN_REPAIR
+  RESOLVED
+}
+
+enum SubsidyStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  RECEIVED
+  REJECTED
+}
+
+enum EnquirySource {
+  CALL
+  MISSED_CALL
+  WHATSAPP_VOICE
+}
+
+enum EnquiryStatus {
+  PENDING
+  PROCESSED
+}
+
+enum LandUnit {
+  ACRE
+  BIGHA
+  HECTARE
+}
+
+enum RateUnit {
+  HOUR
+  ACRE
+  DAY
+}
+
+enum TaskStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+}
+
+enum PaymentStatus {
+  PENDING
+  POSTED
+  FAILED
+  REVERSED
+}
+
+enum ToolStatus {
+  AVAILABLE
+  RENTED
+  REPAIR
+  RETIRED
+}
+
+enum DepositStatus {
+  HELD
+  REFUNDED
+  WITHHELD
+}
+
+enum ConditionStage {
+  OUT
+  RETURN
+}
+
+enum WageStatus {
+  DRAFT
+  APPROVED
+  PAID
+}
+
+enum LoanStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum MovementType {
+  RECEIPT
+  CONSUMPTION
+  CORRECTION
+}
+
+enum AllocationStatus {
+  ACTIVE
+  RELEASED
+}
+
+enum CreditStatus {
+  OPEN
+  CLOSED
+}
+
+enum ClaimType {
+  HARVESTER
+  OTHER
+}
+
+model User {
+  id                         String                 @id @default(uuid()) @db.Uuid
+  createdAt                  DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt                  DateTime               @updatedAt @db.Timestamptz(3)
+  email                      String                 @unique
+  passwordHash               String
+  name                       String
+  role                       Role
+  active                     Boolean                @default(true)
+  session_user               Session[]              @relation("Session_user")
+  auditLog_actor             AuditLog[]             @relation("AuditLog_actor")
+  farmer_user                Farmer?                @relation("Farmer_user")
+  enquiry_capturedBy         Enquiry[]              @relation("Enquiry_capturedBy")
+  bookingStatusHistory_actor BookingStatusHistory[] @relation("BookingStatusHistory_actor")
+  operator_user              Operator?              @relation("Operator_user")
+  rainfallRecord_recordedBy  RainfallRecord[]       @relation("RainfallRecord_recordedBy")
+  rescheduleEvent_actor      RescheduleEvent[]      @relation("RescheduleEvent_actor")
+  jobStatusHistory_actor     JobStatusHistory[]     @relation("JobStatusHistory_actor")
+  breakdown_reportedBy       Breakdown[]            @relation("Breakdown_reportedBy")
+  repairTask_mechanic        RepairTask[]           @relation("RepairTask_mechanic")
+  stockMovement_actor        StockMovement[]        @relation("StockMovement_actor")
+  notification_user          Notification[]         @relation("Notification_user")
+
+  @@index([createdAt])
+  @@index([name])
+  @@index([role])
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  user      User      @relation("Session_user", fields: [userId], references: [id], onDelete: Restrict)
+  userId    String    @db.Uuid
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([revokedAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  actor     User     @relation("AuditLog_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorId   String   @db.Uuid
+  action    String
+  entity    String
+  entityId  String   @db.Uuid
+  reason    String?
+  payload   Json?
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([entityId])
+}
+
+model Farmer {
+  id                       String              @id @default(uuid()) @db.Uuid
+  createdAt                DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime            @updatedAt @db.Timestamptz(3)
+  user                     User?               @relation("Farmer_user", fields: [userId], references: [id], onDelete: Restrict)
+  userId                   String?             @unique @db.Uuid
+  name                     String
+  phone                    String              @unique
+  village                  Village             @relation("Farmer_village", fields: [villageId], references: [id], onDelete: Restrict)
+  villageId                String              @db.Uuid
+  demo                     Boolean             @default(false)
+  field_farmer             Field[]             @relation("Field_farmer")
+  farmerGroupMember_farmer FarmerGroupMember[] @relation("FarmerGroupMember_farmer")
+  enquiry_farmer           Enquiry[]           @relation("Enquiry_farmer")
+  toolRental_farmer        ToolRental[]        @relation("ToolRental_farmer")
+  invoice_farmer           Invoice[]           @relation("Invoice_farmer")
+  payment_farmer           Payment[]           @relation("Payment_farmer")
+
+  @@index([createdAt])
+  @@index([name])
+  @@index([villageId])
+}
+
+model District {
+  id                          String               @id @default(uuid()) @db.Uuid
+  createdAt                   DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt                   DateTime             @updatedAt @db.Timestamptz(3)
+  name                        String               @unique
+  village_district            Village[]            @relation("Village_district")
+  landConversionRule_district LandConversionRule[] @relation("LandConversionRule_district")
+
+  @@index([createdAt])
+}
+
+model Village {
+  id                            String              @id @default(uuid()) @db.Uuid
+  createdAt                     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                     DateTime            @updatedAt @db.Timestamptz(3)
+  farmer_village                Farmer[]            @relation("Farmer_village")
+  name                          String
+  district                      District            @relation("Village_district", fields: [districtId], references: [id], onDelete: Restrict)
+  districtId                    String              @db.Uuid
+  field_village                 Field[]             @relation("Field_village")
+  villageTravelTime_origin      VillageTravelTime[] @relation("VillageTravelTime_origin")
+  villageTravelTime_destination VillageTravelTime[] @relation("VillageTravelTime_destination")
+  rainfallRecord_village        RainfallRecord[]    @relation("RainfallRecord_village")
+
+  @@unique([name, districtId])
+  @@index([createdAt])
+  @@index([name])
+  @@index([districtId])
+}
+
+model LandConversionRule {
+  id               String   @id @default(uuid()) @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  district         District @relation("LandConversionRule_district", fields: [districtId], references: [id], onDelete: Restrict)
+  districtId       String   @db.Uuid
+  unit             LandUnit
+  acresPerUnit     Decimal  @db.Decimal(16, 4)
+  validFrom        DateTime @db.Timestamptz(3)
+  illustrative     Boolean  @default(true)
+  field_conversion Field[]  @relation("Field_conversion")
+
+  @@unique([districtId, unit, validFrom])
+  @@index([createdAt])
+  @@index([districtId])
+  @@index([validFrom])
+}
+
+model Field {
+  id            String              @id @default(uuid()) @db.Uuid
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+  farmer        Farmer              @relation("Field_farmer", fields: [farmerId], references: [id], onDelete: Restrict)
+  farmerId      String              @db.Uuid
+  village       Village             @relation("Field_village", fields: [villageId], references: [id], onDelete: Restrict)
+  villageId     String              @db.Uuid
+  name          String
+  crop          Crop                @relation("Field_crop", fields: [cropId], references: [id], onDelete: Restrict)
+  cropId        String              @db.Uuid
+  season        Season              @relation("Field_season", fields: [seasonId], references: [id], onDelete: Restrict)
+  seasonId      String              @db.Uuid
+  area          Decimal             @db.Decimal(16, 4)
+  unit          LandUnit
+  conversion    LandConversionRule? @relation("Field_conversion", fields: [conversionId], references: [id], onDelete: Restrict)
+  conversionId  String?             @db.Uuid
+  booking_field Booking[]           @relation("Booking_field")
+
+  @@unique([farmerId, name])
+  @@index([createdAt])
+  @@index([farmerId])
+  @@index([villageId])
+  @@index([name])
+  @@index([cropId])
+  @@index([seasonId])
+  @@index([conversionId])
+}
+
+model Crop {
+  id               String       @id @default(uuid()) @db.Uuid
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
+  field_crop       Field[]      @relation("Field_crop")
+  name             String       @unique
+  weatherRule_crop WeatherRule? @relation("WeatherRule_crop")
+
+  @@index([createdAt])
+}
+
+model Season {
+  id           String   @id @default(uuid()) @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  field_season Field[]  @relation("Field_season")
+  name         String   @unique
+  startsAt     DateTime @db.Timestamptz(3)
+  endsAt       DateTime @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([startsAt])
+  @@index([endsAt])
+}
+
+model FarmerGroup {
+  id                      String              @id @default(uuid()) @db.Uuid
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
+  name                    String              @unique
+  farmerGroupMember_group FarmerGroupMember[] @relation("FarmerGroupMember_group")
+  groupRate_group         GroupRate[]         @relation("GroupRate_group")
+  booking_group           Booking[]           @relation("Booking_group")
+  bookingGroup_group      BookingGroup[]      @relation("BookingGroup_group")
+
+  @@index([createdAt])
+}
+
+model FarmerGroupMember {
+  id        String      @id @default(uuid()) @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(3)
+  group     FarmerGroup @relation("FarmerGroupMember_group", fields: [groupId], references: [id], onDelete: Restrict)
+  groupId   String      @db.Uuid
+  farmer    Farmer      @relation("FarmerGroupMember_farmer", fields: [farmerId], references: [id], onDelete: Restrict)
+  farmerId  String      @db.Uuid
+
+  @@unique([groupId, farmerId])
+  @@index([createdAt])
+  @@index([groupId])
+  @@index([farmerId])
+}
+
+model GroupRate {
+  id        String        @id @default(uuid()) @db.Uuid
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  group     FarmerGroup   @relation("GroupRate_group", fields: [groupId], references: [id], onDelete: Restrict)
+  groupId   String        @db.Uuid
+  service   RentalService @relation("GroupRate_service", fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceId String        @db.Uuid
+  rate      Decimal       @db.Decimal(16, 2)
+  unit      RateUnit
+  validFrom DateTime      @db.Timestamptz(3)
+
+  @@unique([groupId, serviceId, validFrom])
+  @@index([createdAt])
+  @@index([groupId])
+  @@index([serviceId])
+  @@index([validFrom])
+}
+
+model Enquiry {
+  id                        String              @id @default(uuid()) @db.Uuid
+  createdAt                 DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime            @updatedAt @db.Timestamptz(3)
+  farmer                    Farmer?             @relation("Enquiry_farmer", fields: [farmerId], references: [id], onDelete: Restrict)
+  farmerId                  String?             @db.Uuid
+  contactName               String
+  phone                     String
+  source                    EnquirySource
+  receivedAt                DateTime            @db.Timestamptz(3)
+  status                    EnquiryStatus       @default(PENDING)
+  notes                     String?
+  capturedBy                User                @relation("Enquiry_capturedBy", fields: [capturedById], references: [id], onDelete: Restrict)
+  capturedById              String              @db.Uuid
+  enquiryAttachment_enquiry EnquiryAttachment[] @relation("EnquiryAttachment_enquiry")
+  booking_enquiry           Booking?            @relation("Booking_enquiry")
+
+  @@index([createdAt])
+  @@index([farmerId])
+  @@index([receivedAt])
+  @@index([status])
+  @@index([capturedById])
+}
+
+model EnquiryAttachment {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  enquiry    Enquiry  @relation("EnquiryAttachment_enquiry", fields: [enquiryId], references: [id], onDelete: Restrict)
+  enquiryId  String   @db.Uuid
+  storageKey String   @unique
+  mimeType   String
+
+  @@index([createdAt])
+  @@index([enquiryId])
+}
+
+model RentalService {
+  id                    String          @id @default(uuid()) @db.Uuid
+  createdAt             DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime        @updatedAt @db.Timestamptz(3)
+  groupRate_service     GroupRate[]     @relation("GroupRate_service")
+  name                  String          @unique
+  unit                  RateUnit
+  rentalRate_service    RentalRate[]    @relation("RentalRate_service")
+  booking_service       Booking[]       @relation("Booking_service")
+  equipmentType_service EquipmentType[] @relation("EquipmentType_service")
+  tool_service          Tool[]          @relation("Tool_service")
+
+  @@index([createdAt])
+}
+
+model RentalRate {
+  id           String        @id @default(uuid()) @db.Uuid
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  service      RentalService @relation("RentalRate_service", fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceId    String        @db.Uuid
+  amount       Decimal       @db.Decimal(16, 2)
+  validFrom    DateTime      @db.Timestamptz(3)
+  illustrative Boolean       @default(false)
+
+  @@unique([serviceId, validFrom])
+  @@index([createdAt])
+  @@index([serviceId])
+  @@index([validFrom])
+}
+
+model Booking {
+  id                           String                 @id @default(uuid()) @db.Uuid
+  createdAt                    DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime               @updatedAt @db.Timestamptz(3)
+  field                        Field                  @relation("Booking_field", fields: [fieldId], references: [id], onDelete: Restrict)
+  fieldId                      String                 @db.Uuid
+  enquiry                      Enquiry?               @relation("Booking_enquiry", fields: [enquiryId], references: [id], onDelete: Restrict)
+  enquiryId                    String?                @unique @db.Uuid
+  service                      RentalService          @relation("Booking_service", fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceId                    String                 @db.Uuid
+  group                        FarmerGroup?           @relation("Booking_group", fields: [groupId], references: [id], onDelete: Restrict)
+  groupId                      String?                @db.Uuid
+  requestedDate                DateTime               @db.Timestamptz(3)
+  estimatedArea                Decimal                @db.Decimal(16, 4)
+  estimatedDuration            Decimal                @db.Decimal(16, 4)
+  status                       BookingStatus          @default(REQUESTED)
+  appliedRentalRate            Decimal?               @db.Decimal(16, 2)
+  reason                       String?
+  bookingGroup_booking         BookingGroup?          @relation("BookingGroup_booking")
+  bookingStatusHistory_booking BookingStatusHistory[] @relation("BookingStatusHistory_booking")
+  queueEntry_booking           QueueEntry?            @relation("QueueEntry_booking")
+  resourceAllocation_booking   ResourceAllocation[]   @relation("ResourceAllocation_booking")
+  rescheduleEvent_booking      RescheduleEvent[]      @relation("RescheduleEvent_booking")
+
+  @@index([createdAt])
+  @@index([fieldId])
+  @@index([serviceId])
+  @@index([groupId])
+  @@index([requestedDate])
+  @@index([status])
+}
+
+model BookingGroup {
+  id        String      @id @default(uuid()) @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(3)
+  group     FarmerGroup @relation("BookingGroup_group", fields: [groupId], references: [id], onDelete: Restrict)
+  groupId   String      @db.Uuid
+  booking   Booking     @relation("BookingGroup_booking", fields: [bookingId], references: [id], onDelete: Restrict)
+  bookingId String      @unique @db.Uuid
+  batchId   String      @db.Uuid
+
+  @@index([createdAt])
+  @@index([groupId])
+  @@index([batchId])
+}
+
+model BookingStatusHistory {
+  id        String        @id @default(uuid()) @db.Uuid
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  booking   Booking       @relation("BookingStatusHistory_booking", fields: [bookingId], references: [id], onDelete: Restrict)
+  bookingId String        @db.Uuid
+  status    BookingStatus
+  actor     User          @relation("BookingStatusHistory_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorId   String        @db.Uuid
+  reason    String?
+
+  @@index([createdAt])
+  @@index([bookingId])
+  @@index([status])
+  @@index([actorId])
+}
+
+model QueueEntry {
+  id               String   @id @default(uuid()) @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  booking          Booking  @relation("QueueEntry_booking", fields: [bookingId], references: [id], onDelete: Restrict)
+  bookingId        String   @unique @db.Uuid
+  requestedAt      DateTime @db.Timestamptz(3)
+  urgency          Int      @default(0)
+  weatherReady     Boolean  @default(false)
+  estimatedMinutes Int?
+  overrideReason   String?
+  priority         Int      @default(0)
+
+  @@index([createdAt])
+  @@index([requestedAt])
+}
+
+model ResourceAllocation {
+  id             String           @id @default(uuid()) @db.Uuid
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+  booking        Booking          @relation("ResourceAllocation_booking", fields: [bookingId], references: [id], onDelete: Restrict)
+  bookingId      String           @db.Uuid
+  equipment      Equipment        @relation("ResourceAllocation_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId    String           @db.Uuid
+  attachment     Equipment?       @relation("ResourceAllocation_attachment", fields: [attachmentId], references: [id], onDelete: Restrict)
+  attachmentId   String?          @db.Uuid
+  operator       Operator         @relation("ResourceAllocation_operator", fields: [operatorId], references: [id], onDelete: Restrict)
+  operatorId     String           @db.Uuid
+  scheduledStart DateTime         @db.Timestamptz(3)
+  scheduledEnd   DateTime         @db.Timestamptz(3)
+  status         AllocationStatus @default(ACTIVE)
+  job_allocation Job?             @relation("Job_allocation")
+
+  @@index([createdAt])
+  @@index([bookingId])
+  @@index([equipmentId])
+  @@index([attachmentId])
+  @@index([operatorId])
+  @@index([scheduledStart])
+  @@index([scheduledEnd])
+  @@index([status])
+}
+
+model Operator {
+  id                            String                 @id @default(uuid()) @db.Uuid
+  createdAt                     DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt                     DateTime               @updatedAt @db.Timestamptz(3)
+  resourceAllocation_operator   ResourceAllocation[]   @relation("ResourceAllocation_operator")
+  user                          User                   @relation("Operator_user", fields: [userId], references: [id], onDelete: Restrict)
+  userId                        String                 @unique @db.Uuid
+  hourlyWage                    Decimal                @db.Decimal(16, 2)
+  operatorAvailability_operator OperatorAvailability[] @relation("OperatorAvailability_operator")
+  operatorTimesheet_operator    OperatorTimesheet[]    @relation("OperatorTimesheet_operator")
+  payrollRecord_operator        PayrollRecord[]        @relation("PayrollRecord_operator")
+
+  @@index([createdAt])
+}
+
+model OperatorAvailability {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  operator   Operator @relation("OperatorAvailability_operator", fields: [operatorId], references: [id], onDelete: Restrict)
+  operatorId String   @db.Uuid
+  startsAt   DateTime @db.Timestamptz(3)
+  endsAt     DateTime @db.Timestamptz(3)
+  available  Boolean  @default(true)
+
+  @@index([createdAt])
+  @@index([operatorId])
+  @@index([startsAt])
+  @@index([endsAt])
+}
+
+model VillageTravelTime {
+  id            String   @id @default(uuid()) @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  origin        Village  @relation("VillageTravelTime_origin", fields: [originId], references: [id], onDelete: Restrict)
+  originId      String   @db.Uuid
+  destination   Village  @relation("VillageTravelTime_destination", fields: [destinationId], references: [id], onDelete: Restrict)
+  destinationId String   @db.Uuid
+  minutes       Int
+
+  @@unique([originId, destinationId])
+  @@index([createdAt])
+  @@index([originId])
+  @@index([destinationId])
+}
+
+model RainfallRecord {
+  id           String   @id @default(uuid()) @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  village      Village  @relation("RainfallRecord_village", fields: [villageId], references: [id], onDelete: Restrict)
+  villageId    String   @db.Uuid
+  measuredAt   DateTime @db.Timestamptz(3)
+  millimeters  Decimal  @db.Decimal(16, 4)
+  recordedBy   User     @relation("RainfallRecord_recordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+  recordedById String   @db.Uuid
+
+  @@unique([villageId, measuredAt])
+  @@index([createdAt])
+  @@index([villageId])
+  @@index([measuredAt])
+  @@index([recordedById])
+}
+
+model WeatherRule {
+  id          String   @id @default(uuid()) @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  crop        Crop     @relation("WeatherRule_crop", fields: [cropId], references: [id], onDelete: Restrict)
+  cropId      String   @unique @db.Uuid
+  thresholdMm Decimal  @db.Decimal(16, 4)
+  windowDays  Int
+
+  @@index([createdAt])
+}
+
+model RescheduleEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  booking       Booking   @relation("RescheduleEvent_booking", fields: [bookingId], references: [id], onDelete: Restrict)
+  bookingId     String    @db.Uuid
+  previousStart DateTime  @db.Timestamptz(3)
+  newStart      DateTime? @db.Timestamptz(3)
+  reason        String
+  actor         User      @relation("RescheduleEvent_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorId       String    @db.Uuid
+
+  @@index([createdAt])
+  @@index([bookingId])
+  @@index([previousStart])
+  @@index([newStart])
+  @@index([actorId])
+}
+
+model Equipment {
+  id                                String                   @id @default(uuid()) @db.Uuid
+  createdAt                         DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt                         DateTime                 @updatedAt @db.Timestamptz(3)
+  resourceAllocation_equipment      ResourceAllocation[]     @relation("ResourceAllocation_equipment")
+  resourceAllocation_attachment     ResourceAllocation[]     @relation("ResourceAllocation_attachment")
+  name                              String
+  registration                      String                   @unique
+  type                              EquipmentType            @relation("Equipment_type", fields: [typeId], references: [id], onDelete: Restrict)
+  typeId                            String                   @db.Uuid
+  status                            EquipmentStatus          @default(AVAILABLE)
+  engineHours                       Decimal                  @default(0) @db.Decimal(16, 4)
+  isAttachment                      Boolean                  @default(false)
+  equipmentCompatibility_machine    EquipmentCompatibility[] @relation("EquipmentCompatibility_machine")
+  equipmentCompatibility_attachment EquipmentCompatibility[] @relation("EquipmentCompatibility_attachment")
+  fuelLog_equipment                 FuelLog[]                @relation("FuelLog_equipment")
+  maintenanceRecord_equipment       MaintenanceRecord[]      @relation("MaintenanceRecord_equipment")
+  breakdown_equipment               Breakdown[]              @relation("Breakdown_equipment")
+  expense_equipment                 Expense[]                @relation("Expense_equipment")
+  subsidyClaim_equipment            SubsidyClaim[]           @relation("SubsidyClaim_equipment")
+  loan_equipment                    Loan[]                   @relation("Loan_equipment")
+
+  @@index([createdAt])
+  @@index([name])
+  @@index([typeId])
+  @@index([status])
+}
+
+model EquipmentType {
+  id                     String              @id @default(uuid()) @db.Uuid
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
+  equipment_type         Equipment[]         @relation("Equipment_type")
+  name                   String              @unique
+  service                RentalService?      @relation("EquipmentType_service", fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceId              String?             @db.Uuid
+  maintenanceRule_type   MaintenanceRule[]   @relation("MaintenanceRule_type")
+  partCompatibility_type PartCompatibility[] @relation("PartCompatibility_type")
+
+  @@index([createdAt])
+  @@index([serviceId])
+}
+
+model EquipmentCompatibility {
+  id           String    @id @default(uuid()) @db.Uuid
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  machine      Equipment @relation("EquipmentCompatibility_machine", fields: [machineId], references: [id], onDelete: Restrict)
+  machineId    String    @db.Uuid
+  attachment   Equipment @relation("EquipmentCompatibility_attachment", fields: [attachmentId], references: [id], onDelete: Restrict)
+  attachmentId String    @db.Uuid
+
+  @@unique([machineId, attachmentId])
+  @@index([createdAt])
+  @@index([machineId])
+  @@index([attachmentId])
+}
+
+model Job {
+  id                     String              @id @default(uuid()) @db.Uuid
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
+  allocation             ResourceAllocation  @relation("Job_allocation", fields: [allocationId], references: [id], onDelete: Restrict)
+  allocationId           String              @unique @db.Uuid
+  status                 JobStatus           @default(ASSIGNED)
+  startMeter             Decimal?            @db.Decimal(16, 4)
+  endMeter               Decimal?            @db.Decimal(16, 4)
+  actualArea             Decimal?            @db.Decimal(16, 4)
+  startedAt              DateTime?           @db.Timestamptz(3)
+  finishedAt             DateTime?           @db.Timestamptz(3)
+  jobDowntime_job        JobDowntime[]       @relation("JobDowntime_job")
+  jobPhoto_job           JobPhoto[]          @relation("JobPhoto_job")
+  farmerConfirmation_job FarmerConfirmation? @relation("FarmerConfirmation_job")
+  fuelLog_job            FuelLog[]           @relation("FuelLog_job")
+  jobStatusHistory_job   JobStatusHistory[]  @relation("JobStatusHistory_job")
+  breakdown_job          Breakdown[]         @relation("Breakdown_job")
+  invoiceLine_job        InvoiceLine?        @relation("InvoiceLine_job")
+  operatorTimesheet_job  OperatorTimesheet?  @relation("OperatorTimesheet_job")
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([startedAt])
+  @@index([finishedAt])
+}
+
+model JobDowntime {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  job       Job       @relation("JobDowntime_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId     String    @db.Uuid
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+  reason    String
+  billable  Boolean   @default(false)
+
+  @@index([createdAt])
+  @@index([jobId])
+  @@index([startedAt])
+  @@index([endedAt])
+}
+
+model JobPhoto {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  job        Job      @relation("JobPhoto_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId      String   @db.Uuid
+  storageKey String   @unique
+
+  @@index([createdAt])
+  @@index([jobId])
+}
+
+model FarmerConfirmation {
+  id           String   @id @default(uuid()) @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  job          Job      @relation("FarmerConfirmation_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId        String   @unique @db.Uuid
+  confirmedAt  DateTime @db.Timestamptz(3)
+  method       String
+  signatureKey String?
+
+  @@index([createdAt])
+  @@index([confirmedAt])
+}
+
+model FuelLog {
+  id          String    @id @default(uuid()) @db.Uuid
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  job         Job       @relation("FuelLog_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId       String    @db.Uuid
+  equipment   Equipment @relation("FuelLog_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId String    @db.Uuid
+  liters      Decimal   @db.Decimal(16, 4)
+  cost        Decimal   @db.Decimal(16, 2)
+  filledAt    DateTime  @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([jobId])
+  @@index([equipmentId])
+  @@index([filledAt])
+}
+
+model JobStatusHistory {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  job       Job       @relation("JobStatusHistory_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId     String    @db.Uuid
+  status    JobStatus
+  actor     User      @relation("JobStatusHistory_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorId   String    @db.Uuid
+
+  @@index([createdAt])
+  @@index([jobId])
+  @@index([status])
+  @@index([actorId])
+}
+
+model MaintenanceRule {
+  id                     String              @id @default(uuid()) @db.Uuid
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
+  type                   EquipmentType       @relation("MaintenanceRule_type", fields: [typeId], references: [id], onDelete: Restrict)
+  typeId                 String              @db.Uuid
+  intervalHours          Decimal             @db.Decimal(16, 4)
+  description            String
+  illustrative           Boolean             @default(true)
+  maintenanceRecord_rule MaintenanceRecord[] @relation("MaintenanceRecord_rule")
+
+  @@index([createdAt])
+  @@index([typeId])
+}
+
+model MaintenanceRecord {
+  id                     String          @id @default(uuid()) @db.Uuid
+  createdAt              DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime        @updatedAt @db.Timestamptz(3)
+  equipment              Equipment       @relation("MaintenanceRecord_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId            String          @db.Uuid
+  rule                   MaintenanceRule @relation("MaintenanceRecord_rule", fields: [ruleId], references: [id], onDelete: Restrict)
+  ruleId                 String          @db.Uuid
+  dueHours               Decimal         @db.Decimal(16, 4)
+  performedHours         Decimal?        @db.Decimal(16, 4)
+  performedAt            DateTime?       @db.Timestamptz(3)
+  status                 TaskStatus      @default(OPEN)
+  repairTask_maintenance RepairTask[]    @relation("RepairTask_maintenance")
+
+  @@index([createdAt])
+  @@index([equipmentId])
+  @@index([ruleId])
+  @@index([performedAt])
+  @@index([status])
+}
+
+model Breakdown {
+  id                   String          @id @default(uuid()) @db.Uuid
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
+  equipment            Equipment       @relation("Breakdown_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId          String          @db.Uuid
+  job                  Job?            @relation("Breakdown_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId                String?         @db.Uuid
+  reportedBy           User            @relation("Breakdown_reportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  reportedById         String          @db.Uuid
+  reason               String
+  reportedAt           DateTime        @db.Timestamptz(3)
+  expectedAvailableAt  DateTime?       @db.Timestamptz(3)
+  status               BreakdownStatus @default(REPORTED)
+  repairTask_breakdown RepairTask[]    @relation("RepairTask_breakdown")
+
+  @@index([createdAt])
+  @@index([equipmentId])
+  @@index([jobId])
+  @@index([reportedById])
+  @@index([reportedAt])
+  @@index([expectedAvailableAt])
+  @@index([status])
+}
+
+model RepairTask {
+  id                   String             @id @default(uuid()) @db.Uuid
+  createdAt            DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime           @updatedAt @db.Timestamptz(3)
+  mechanic             User?              @relation("RepairTask_mechanic", fields: [mechanicId], references: [id], onDelete: Restrict)
+  mechanicId           String?            @db.Uuid
+  breakdown            Breakdown?         @relation("RepairTask_breakdown", fields: [breakdownId], references: [id], onDelete: Restrict)
+  breakdownId          String?            @db.Uuid
+  maintenance          MaintenanceRecord? @relation("RepairTask_maintenance", fields: [maintenanceId], references: [id], onDelete: Restrict)
+  maintenanceId        String?            @db.Uuid
+  status               TaskStatus         @default(OPEN)
+  notes                String?
+  repairPartUsage_task RepairPartUsage[]  @relation("RepairPartUsage_task")
+
+  @@index([createdAt])
+  @@index([mechanicId])
+  @@index([breakdownId])
+  @@index([maintenanceId])
+  @@index([status])
+}
+
+model SparePart {
+  id                     String              @id @default(uuid()) @db.Uuid
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
+  sku                    String              @unique
+  name                   String
+  minimumStock           Int
+  partCompatibility_part PartCompatibility[] @relation("PartCompatibility_part")
+  stockMovement_part     StockMovement[]     @relation("StockMovement_part")
+
+  @@index([createdAt])
+  @@index([name])
+}
+
+model PartCompatibility {
+  id        String        @id @default(uuid()) @db.Uuid
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  part      SparePart     @relation("PartCompatibility_part", fields: [partId], references: [id], onDelete: Restrict)
+  partId    String        @db.Uuid
+  type      EquipmentType @relation("PartCompatibility_type", fields: [typeId], references: [id], onDelete: Restrict)
+  typeId    String        @db.Uuid
+
+  @@unique([partId, typeId])
+  @@index([createdAt])
+  @@index([partId])
+  @@index([typeId])
+}
+
+model StockMovement {
+  id                       String           @id @default(uuid()) @db.Uuid
+  createdAt                DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime         @updatedAt @db.Timestamptz(3)
+  part                     SparePart        @relation("StockMovement_part", fields: [partId], references: [id], onDelete: Restrict)
+  partId                   String           @db.Uuid
+  quantity                 Int
+  kind                     MovementType
+  unitCost                 Decimal          @db.Decimal(16, 2)
+  actor                    User             @relation("StockMovement_actor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorId                  String           @db.Uuid
+  repairPartUsage_movement RepairPartUsage? @relation("RepairPartUsage_movement")
+
+  @@index([createdAt])
+  @@index([partId])
+  @@index([actorId])
+}
+
+model RepairPartUsage {
+  id         String        @id @default(uuid()) @db.Uuid
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @db.Timestamptz(3)
+  task       RepairTask    @relation("RepairPartUsage_task", fields: [taskId], references: [id], onDelete: Restrict)
+  taskId     String        @db.Uuid
+  movement   StockMovement @relation("RepairPartUsage_movement", fields: [movementId], references: [id], onDelete: Restrict)
+  movementId String        @unique @db.Uuid
+
+  @@index([createdAt])
+  @@index([taskId])
+}
+
+model Tool {
+  id              String        @id @default(uuid()) @db.Uuid
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+  code            String        @unique
+  name            String
+  status          ToolStatus    @default(AVAILABLE)
+  service         RentalService @relation("Tool_service", fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceId       String        @db.Uuid
+  toolRental_tool ToolRental[]  @relation("ToolRental_tool")
+
+  @@index([createdAt])
+  @@index([name])
+  @@index([status])
+  @@index([serviceId])
+}
+
+model ToolRental {
+  id                         String                @id @default(uuid()) @db.Uuid
+  createdAt                  DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt                  DateTime              @updatedAt @db.Timestamptz(3)
+  tool                       Tool                  @relation("ToolRental_tool", fields: [toolId], references: [id], onDelete: Restrict)
+  toolId                     String                @db.Uuid
+  farmer                     Farmer                @relation("ToolRental_farmer", fields: [farmerId], references: [id], onDelete: Restrict)
+  farmerId                   String                @db.Uuid
+  checkedOutAt               DateTime              @db.Timestamptz(3)
+  dueAt                      DateTime              @db.Timestamptz(3)
+  returnedAt                 DateTime?             @db.Timestamptz(3)
+  dailyRate                  Decimal               @db.Decimal(16, 2)
+  lateDailyRate              Decimal               @db.Decimal(16, 2)
+  status                     ToolRentalStatus      @default(ACTIVE)
+  toolConditionRecord_rental ToolConditionRecord[] @relation("ToolConditionRecord_rental")
+  deposit_rental             Deposit?              @relation("Deposit_rental")
+  damageAssessment_rental    DamageAssessment[]    @relation("DamageAssessment_rental")
+  invoiceLine_rental         InvoiceLine?          @relation("InvoiceLine_rental")
+
+  @@index([createdAt])
+  @@index([toolId])
+  @@index([farmerId])
+  @@index([checkedOutAt])
+  @@index([dueAt])
+  @@index([returnedAt])
+  @@index([status])
+}
+
+model ToolConditionRecord {
+  id        String         @id @default(uuid()) @db.Uuid
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+  rental    ToolRental     @relation("ToolConditionRecord_rental", fields: [rentalId], references: [id], onDelete: Restrict)
+  rentalId  String         @db.Uuid
+  stage     ConditionStage
+  condition String
+  photoKey  String?
+
+  @@unique([rentalId, stage])
+  @@index([createdAt])
+  @@index([rentalId])
+}
+
+model Deposit {
+  id             String        @id @default(uuid()) @db.Uuid
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  rental         ToolRental    @relation("Deposit_rental", fields: [rentalId], references: [id], onDelete: Restrict)
+  rentalId       String        @unique @db.Uuid
+  amount         Decimal       @db.Decimal(16, 2)
+  status         DepositStatus @default(HELD)
+  refund_deposit Refund?       @relation("Refund_deposit")
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model DamageAssessment {
+  id        String     @id @default(uuid()) @db.Uuid
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  rental    ToolRental @relation("DamageAssessment_rental", fields: [rentalId], references: [id], onDelete: Restrict)
+  rentalId  String     @db.Uuid
+  amount    Decimal    @db.Decimal(16, 2)
+  reason    String
+
+  @@index([createdAt])
+  @@index([rentalId])
+}
+
+model Refund {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  deposit    Deposit  @relation("Refund_deposit", fields: [depositId], references: [id], onDelete: Restrict)
+  depositId  String   @unique @db.Uuid
+  amount     Decimal  @db.Decimal(16, 2)
+  refundedAt DateTime @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([refundedAt])
+}
+
+model Invoice {
+  id                        String              @id @default(uuid()) @db.Uuid
+  createdAt                 DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime            @updatedAt @db.Timestamptz(3)
+  number                    String              @unique
+  farmer                    Farmer              @relation("Invoice_farmer", fields: [farmerId], references: [id], onDelete: Restrict)
+  farmerId                  String              @db.Uuid
+  issueKey                  String              @unique
+  issuedAt                  DateTime?           @db.Timestamptz(3)
+  dueAt                     DateTime?           @db.Timestamptz(3)
+  status                    InvoiceStatus       @default(DRAFT)
+  taxPercent                Decimal             @default(0) @db.Decimal(16, 4)
+  invoiceLine_invoice       InvoiceLine[]       @relation("InvoiceLine_invoice")
+  paymentAllocation_invoice PaymentAllocation[] @relation("PaymentAllocation_invoice")
+  creditArrangement_invoice CreditArrangement?  @relation("CreditArrangement_invoice")
+
+  @@index([createdAt])
+  @@index([farmerId])
+  @@index([issuedAt])
+  @@index([dueAt])
+  @@index([status])
+}
+
+model InvoiceLine {
+  id          String      @id @default(uuid()) @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  invoice     Invoice     @relation("InvoiceLine_invoice", fields: [invoiceId], references: [id], onDelete: Restrict)
+  invoiceId   String      @db.Uuid
+  job         Job?        @relation("InvoiceLine_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId       String?     @unique @db.Uuid
+  rental      ToolRental? @relation("InvoiceLine_rental", fields: [rentalId], references: [id], onDelete: Restrict)
+  rentalId    String?     @unique @db.Uuid
+  description String
+  quantity    Decimal     @db.Decimal(16, 4)
+  unitPrice   Decimal     @db.Decimal(16, 2)
+
+  @@index([createdAt])
+  @@index([invoiceId])
+}
+
+model Payment {
+  id                        String              @id @default(uuid()) @db.Uuid
+  createdAt                 DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime            @updatedAt @db.Timestamptz(3)
+  farmer                    Farmer              @relation("Payment_farmer", fields: [farmerId], references: [id], onDelete: Restrict)
+  farmerId                  String              @db.Uuid
+  idempotencyKey            String              @unique
+  reference                 String?             @unique
+  amount                    Decimal             @db.Decimal(16, 2)
+  method                    PaymentMethod
+  status                    PaymentStatus       @default(PENDING)
+  paidAt                    DateTime            @db.Timestamptz(3)
+  paymentAllocation_payment PaymentAllocation[] @relation("PaymentAllocation_payment")
+
+  @@index([createdAt])
+  @@index([farmerId])
+  @@index([status])
+  @@index([paidAt])
+}
+
+model PaymentAllocation {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  invoice   Invoice  @relation("PaymentAllocation_invoice", fields: [invoiceId], references: [id], onDelete: Restrict)
+  invoiceId String   @db.Uuid
+  payment   Payment  @relation("PaymentAllocation_payment", fields: [paymentId], references: [id], onDelete: Restrict)
+  paymentId String   @db.Uuid
+  amount    Decimal  @db.Decimal(16, 2)
+
+  @@unique([invoiceId, paymentId])
+  @@index([createdAt])
+  @@index([invoiceId])
+  @@index([paymentId])
+}
+
+model CreditArrangement {
+  id        String       @id @default(uuid()) @db.Uuid
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  invoice   Invoice      @relation("CreditArrangement_invoice", fields: [invoiceId], references: [id], onDelete: Restrict)
+  invoiceId String       @unique @db.Uuid
+  dueAt     DateTime     @db.Timestamptz(3)
+  status    CreditStatus @default(OPEN)
+  notes     String?
+
+  @@index([createdAt])
+  @@index([dueAt])
+  @@index([status])
+}
+
+model Expense {
+  id          String     @id @default(uuid()) @db.Uuid
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+  equipment   Equipment? @relation("Expense_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId String?    @db.Uuid
+  category    String
+  amount      Decimal    @db.Decimal(16, 2)
+  incurredAt  DateTime   @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([equipmentId])
+  @@index([incurredAt])
+}
+
+model OperatorTimesheet {
+  id         String         @id @default(uuid()) @db.Uuid
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
+  operator   Operator       @relation("OperatorTimesheet_operator", fields: [operatorId], references: [id], onDelete: Restrict)
+  operatorId String         @db.Uuid
+  job        Job            @relation("OperatorTimesheet_job", fields: [jobId], references: [id], onDelete: Restrict)
+  jobId      String         @unique @db.Uuid
+  hours      Decimal        @db.Decimal(16, 4)
+  payroll    PayrollRecord? @relation("OperatorTimesheet_payroll", fields: [payrollId], references: [id], onDelete: Restrict)
+  payrollId  String?        @db.Uuid
+
+  @@index([createdAt])
+  @@index([operatorId])
+  @@index([payrollId])
+}
+
+model PayrollRecord {
+  id                        String              @id @default(uuid()) @db.Uuid
+  createdAt                 DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime            @updatedAt @db.Timestamptz(3)
+  operatorTimesheet_payroll OperatorTimesheet[] @relation("OperatorTimesheet_payroll")
+  operator                  Operator            @relation("PayrollRecord_operator", fields: [operatorId], references: [id], onDelete: Restrict)
+  operatorId                String              @db.Uuid
+  startsAt                  DateTime            @db.Timestamptz(3)
+  endsAt                    DateTime            @db.Timestamptz(3)
+  hourlyWage                Decimal             @db.Decimal(16, 2)
+  status                    WageStatus          @default(DRAFT)
+
+  @@unique([operatorId, startsAt, endsAt])
+  @@index([createdAt])
+  @@index([operatorId])
+  @@index([startsAt])
+  @@index([endsAt])
+  @@index([status])
+}
+
+model SubsidyClaim {
+  id           String        @id @default(uuid()) @db.Uuid
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  equipment    Equipment     @relation("SubsidyClaim_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId  String        @db.Uuid
+  kind         ClaimType
+  percentage   Decimal       @db.Decimal(16, 4)
+  amount       Decimal       @db.Decimal(16, 2)
+  status       SubsidyStatus @default(DRAFT)
+  documentKeys String[]
+
+  @@index([createdAt])
+  @@index([equipmentId])
+  @@index([status])
+}
+
+model Loan {
+  id                   String            @id @default(uuid()) @db.Uuid
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
+  equipment            Equipment         @relation("Loan_equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  equipmentId          String            @db.Uuid
+  principal            Decimal           @db.Decimal(16, 2)
+  lender               String
+  status               LoanStatus        @default(ACTIVE)
+  loanInstallment_loan LoanInstallment[] @relation("LoanInstallment_loan")
+
+  @@index([createdAt])
+  @@index([equipmentId])
+  @@index([status])
+}
+
+model LoanInstallment {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  loan      Loan      @relation("LoanInstallment_loan", fields: [loanId], references: [id], onDelete: Restrict)
+  loanId    String    @db.Uuid
+  dueAt     DateTime  @db.Timestamptz(3)
+  amount    Decimal   @db.Decimal(16, 2)
+  paidAt    DateTime? @db.Timestamptz(3)
+
+  @@unique([loanId, dueAt])
+  @@index([createdAt])
+  @@index([loanId])
+  @@index([dueAt])
+  @@index([paidAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  user      User      @relation("Notification_user", fields: [userId], references: [id], onDelete: Restrict)
+  userId    String    @db.Uuid
+  title     String
+  message   String
+  readAt    DateTime? @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([readAt])
+}
+
+model NotificationTemplate {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  key       String   @unique
+  language  String
+  body      String
+
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  key         String   @unique
+  value       Json
+  description String
+
+  @@index([createdAt])
+}

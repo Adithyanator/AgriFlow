@@ -1,0 +1,126 @@
+import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import { human, cn, display } from "@/lib/utils";
+import type { PageSpec } from "@/config/pages";
+export function Breadcrumbs({ page }: { page: PageSpec }) {
+  const segment = useLocation().pathname.split("/")[1];
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="flex items-center gap-1.5 text-xs text-secondary mb-4 flex-wrap"
+    >
+      <Link to="/">Workspace</Link>
+      <ChevronRight size={13} />
+      {page.path.lastIndexOf("/") > 0 && (
+        <>
+          {human(segment)}
+          <ChevronRight size={13} />
+        </>
+      )}
+      <span aria-current="page">{page.title}</span>
+    </nav>
+  );
+}
+export function PageHeader({
+  page,
+  children,
+}: {
+  page: PageSpec;
+  children?: ReactNode;
+}) {
+  return (
+    <header>
+      <Breadcrumbs page={page} />
+      <div className="flex justify-between gap-4 flex-wrap items-center">
+        <div className="max-w-2xl">
+          <h1>{page.title}</h1>
+          <p className="muted mt-1.5">{page.description}</p>
+        </div>
+        {children}
+      </div>
+    </header>
+  );
+}
+export function StatusBadge({ status }: { status: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+        /^(COMPLETED|PAID|AVAILABLE|READY|IN_STOCK|POSTED|RETURNED|RESOLVED|APPROVED)$/.test(
+          status,
+        )
+          ? "bg-tint text-primary"
+          : /OVERDUE|BREAKDOWN|LOW|CANCELLED|REJECTED/.test(status)
+            ? "bg-red-50 text-red-800"
+            : /PENDING|REQUESTED|PARTIAL|QUEUED|REPAIR/.test(status)
+              ? "bg-amber-50 text-amber-900"
+              : "bg-blue-50 text-blue-800",
+      )}
+    >
+      <span className="size-1.5 bg-current rounded-full" />
+      {human(status)}
+    </span>
+  );
+}
+export function StatCard({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: ReactNode;
+  icon?: ReactNode;
+}) {
+  return (
+    <section className="panel p-4">
+      <div className="flex gap-2 items-center justify-between text-secondary font-medium">
+        {label}
+        {icon}
+      </div>
+      <p className="font-bold mt-3 text-2xl tracking-tight tabular-nums">
+        {value}
+      </p>
+    </section>
+  );
+}
+export function CurrencyDisplay({ value }: { value: number }) {
+  return (
+    <>
+      {new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 0,
+      }).format(value)}
+    </>
+  );
+}
+export function AreaDisplay({
+  value,
+  unit = "ac",
+}: {
+  value: number;
+  unit?: string;
+}) {
+  return (
+    <>
+      {value.toLocaleString("en-IN")} {unit}
+    </>
+  );
+}
+export function ActivityTimeline({
+  events,
+}: {
+  events: { title: string; time: string }[];
+}) {
+  return (
+    <ol className="border-l pl-4 stack">
+      {events.map((e) => (
+        <li key={e.time + e.title}>
+          {e.title}
+          <time className="block muted">{display(e.time)}</time>
+        </li>
+      ))}
+    </ol>
+  );
+}

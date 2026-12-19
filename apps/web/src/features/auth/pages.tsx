@@ -1,0 +1,37 @@
+import { Navigate } from "react-router-dom";
+import { useSession } from "./hooks";
+import { LoginForm } from "./components";
+import { ErrorState, LoadingSkeleton } from "@/components/shared/states";
+import { PageHeader, StatusBadge } from "@/components/shared/display";
+import type { FeaturePage } from "./types";
+export function Page({ page }: { page: FeaturePage }) {
+  const q = useSession();
+  if (q.isPending) return <LoadingSkeleton />;
+  if (q.error)
+    return <ErrorState error={q.error} retry={() => void q.refetch()} />;
+  if (page.path === "/login")
+    return q.data ? (
+      <Navigate to="/" replace />
+    ) : (
+      <>
+        <h1>Welcome back</h1>
+        <p className="muted mt-2 mb-8">{page.description}</p>
+        <LoginForm />
+        <p className="text-xs text-secondary mt-7">
+          For account access, contact your rental office.
+        </p>
+      </>
+    );
+  return q.data ? (
+    <div className="stack">
+      <PageHeader page={page} />
+      <section className="panel p-6">
+        <h2>{q.data.name}</h2>
+        <p className="muted mb-4">{q.data.email}</p>
+        <StatusBadge status={q.data.role} />
+      </section>
+    </div>
+  ) : (
+    <Navigate to="/login" replace />
+  );
+}
