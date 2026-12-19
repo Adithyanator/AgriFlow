@@ -75,6 +75,10 @@ suite("Member 2 database workflows", () => {
     for (const key of photoKeys)
       await unlink(join(env.UPLOAD_DIR, key)).catch(() => undefined);
     if (fixtureIds.job) {
+      await db.enquiry.updateMany({
+        where: { sourceJobId: fixtureIds.job },
+        data: { sourceJobId: null },
+      });
       await db.fuelLog.deleteMany({ where: { jobId: fixtureIds.job } });
       await db.farmerConfirmation.deleteMany({
         where: { jobId: fixtureIds.job },
