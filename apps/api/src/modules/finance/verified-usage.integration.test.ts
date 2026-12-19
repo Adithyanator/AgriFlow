@@ -1,4 +1,7 @@
-import { Prisma } from "@prisma/client";
+import {
+  bindApplicationPorts,
+  resetApplicationPortsForTest,
+} from "../../lib/bootstrap.js";
 import { HttpError } from "../../utils/http.js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -8,7 +11,8 @@ import { db } from "../../lib/db.js";
 import { app } from "../../app.js";
 import { ports } from "../jobs/execution.js";
 import { saveProfile } from "../fleet/fleet.profile.js";
-import { recordVerifiedBatch, verifiedUsage } from "./verified-usage.js";
+import { verifiedUsageAdapter as verifiedUsage } from "../../lib/verified-usage.js";
+import { verifyUsage, source } from "./usage-validation.js";
 
 const base = "/api/v1/invoices";
 const owner = request.agent(app);
@@ -145,10 +149,24 @@ async function fixture(
     operatorWorkingHours: "4",
   };
 }
-const processOne = (input: CompletedJob) =>
-  db.$transaction((tx) => verifiedUsage.record(input, tx));
-const batch = (inputs: CompletedJob[]) =>
-  db.$transaction((tx) => recordVerifiedBatch(inputs, tx));
+async function complete(i: CompletedJob) {
+  await operator
+    .post("/api/v1/jobs/" + i.jobId + "/complete")
+    .send({})
+    .expect(200);
+  return lineFor(i.jobId);
+}
+const issue = (invoiceId: string) =>
+  owner.post(base + "/" + invoiceId + "/issue").send({});
+async function processOne(i: CompletedJob) {
+  const l = await complete(i);
+  if (l.invoice.status === "DRAFT") await issue(l.invoiceId).expect(200);
+}
+const check = async (i: CompletedJob) =>
+  verifyUsage(
+    await db.job.findUniqueOrThrow({ where: { id: i.jobId }, include: source }),
+    i,
+  );
 const meter = async (id: string) =>
   (
     await db.equipment.findUniqueOrThrow({ where: { id } })
@@ -167,7 +185,7 @@ async function checkClean(input: CompletedJob) {
   expect(await db.operatorTimesheet.count({ where: { jobId } })).toBe(0);
   expect(
     await db.auditLog.count({
-      where: { entityId: jobId, action: "finance.usage_recorded" },
+      where: { entityId: jobId, action: "VERIFIED_USAGE_RECORDED" },
     }),
   ).toBe(0);
   expect(await meter(input.equipmentId)).toBe("100");
@@ -182,10 +200,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
       await login(farmer, "farmer1");
       await login(other, "farmer2");
       await login(operator, "operator1");
+      bindApplicationPorts();
     }, 30000);
     afterAll(async () => {
-      ports.completeBooking = undefined;
-      ports.verifiedUsage = undefined;
+      resetApplicationPortsForTest();
       const jobId = { in: jobIds };
       const invoiceIds = (
         await db.invoiceLine.findMany({
@@ -215,7 +233,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
         db.resourceAllocation.deleteMany({
           where: { bookingId: { in: bookingIds } },
         }),
+        db.bookingStatusHistory.deleteMany({
+          where: { bookingId: { in: bookingIds } },
+        }),
         db.booking.deleteMany({ where: { id: { in: bookingIds } } }),
+        db.maintenanceRecord.deleteMany({
+          where: { equipmentId: { in: equipmentIds } },
+        }),
         db.equipment.deleteMany({ where: { id: { in: equipmentIds } } }),
       ]);
       await db.$disconnect();
@@ -223,18 +247,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
     it("uses Member 2's HTTP completion, rolls back all writes on failure, then bills and retries once", async () => {
       const input = await fixture();
       const path = "/api/v1/jobs/" + input.jobId + "/complete";
+      resetApplicationPortsForTest();
       await operator.post(path).send({}).expect(501);
       await checkClean(input);
-      ports.completeBooking = async (bookingId, _actor, tx) => {
-        await tx.booking.update({
-          where: { id: bookingId },
-          data: { status: "COMPLETED" },
-        });
-        await tx.resourceAllocation.updateMany({
-          where: { bookingId },
-          data: { status: "RELEASED" },
-        });
-      };
+      bindApplicationPorts();
+      expect(ports.verifiedUsage).toBe(verifiedUsage);
       ports.verifiedUsage = {
         record: async (dto, tx) => {
           await verifiedUsage.record(dto, tx);
@@ -262,7 +279,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
       });
       expect(stored.usageRecordedAt).toBeTruthy();
       expect(stored.status).toBe("COMPLETED");
-      await processOne(completedJob.parse(stored.verifiedUsage));
+      completedJob.parse(stored.verifiedUsage);
+      const draft = await lineFor(input.jobId);
+      expect(draft.invoice.status).toBe("DRAFT");
+      await farmer.get(base + "/" + draft.invoiceId).expect(404);
+      await farmer
+        .post(base + "/" + draft.invoiceId + "/issue")
+        .send({})
+        .expect(403);
+      await issue(draft.invoiceId).expect(200);
+      await issue(draft.invoiceId).expect(200);
       const line = await lineFor(input.jobId);
       expect(line.quantity.toFixed()).toBe("4.25");
       expect(line.unitPrice.toFixed()).toBe("850.25");
@@ -287,99 +313,72 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
       });
       expect(
         await db.auditLog.count({
-          where: { entityId: input.jobId, action: "finance.usage_recorded" },
+          where: { entityId: input.jobId, action: "VERIFIED_USAGE_RECORDED" },
         }),
       ).toBe(1);
     }, 15000);
 
-    it("retries a serializable conflict at the transaction boundary and records one charge", async () => {
-      const input = await fixture();
-      async function deliver() {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          try {
-            return await db.$transaction(
-              (tx) => verifiedUsage.record(input, tx),
-              { isolationLevel: "Serializable" },
-            );
-          } catch (error) {
-            const retryable =
-              (error instanceof Prisma.PrismaClientKnownRequestError &&
-                error.code === "P2034") ||
-              (error instanceof HttpError &&
-                error.code === "RETRY_TRANSACTION");
-            if (!retryable || attempt === 2) throw error;
-          }
-        }
-      }
-      await Promise.all([deliver(), deliver()]);
+    it("serializes concurrent issue requests, retaining one charge and audit", async () => {
+      const i = await fixture();
+      const l = await complete(i);
+      const responses = await Promise.all([
+        issue(l.invoiceId),
+        issue(l.invoiceId),
+      ]);
+      expect(responses.some((r) => r.status === 200)).toBe(true);
+      await issue(l.invoiceId).expect(200);
       expect(
-        await db.invoiceLine.count({ where: { jobId: input.jobId } }),
+        await db.auditLog.count({
+          where: { entityId: l.invoiceId, action: "finance.invoice_issued" },
+        }),
       ).toBe(1);
+      expect(await db.invoiceLine.count({ where: { jobId: i.jobId } })).toBe(1);
       expect(
-        await db.operatorTimesheet.count({ where: { jobId: input.jobId } }),
+        await db.operatorTimesheet.count({ where: { jobId: i.jobId } }),
       ).toBe(1);
-      expect(await meter(input.equipmentId)).toBe("105");
     });
-    it("calculates operator hours without the optional DTO value, but rejects missing approvals", async () => {
-      const input = await fixture();
-      delete input.operatorWorkingHours;
+    it("derives working time independently and blocks unapproved deductions", async () => {
+      const i = await fixture();
+      delete i.operatorWorkingHours;
+      expect((await check(i)).worked.toFixed()).toBe("4");
+      const l = await complete(i);
       await db.jobDowntime.updateMany({
-        where: { jobId: input.jobId, engineRunning: true },
+        where: { jobId: i.jobId, engineRunning: true },
         data: { approvedById: null },
       });
-      await expect(processOne(input)).rejects.toThrow("approval");
-      await checkClean(input);
-      await db.jobDowntime.updateMany({
-        where: { jobId: input.jobId, engineRunning: true },
-        data: { approvedById: ownerId },
-      });
-      await processOne(input);
-      expect(
-        (
-          await db.operatorTimesheet.findUniqueOrThrow({
-            where: { jobId: input.jobId },
-          })
-        ).hours.toFixed(),
-      ).toBe("4");
+      await issue(l.invoiceId).expect(409);
     });
-    it("rolls back the meter on an issue-key collision and refuses a released assignment", async () => {
+    it("refuses released work before completion and a conflicting line after completion", async () => {
       const i = await fixture();
-      const existing = await db.invoice.create({
-        data: {
-          farmerId: i.farmerId,
-          issueKey: "job-" + i.jobId,
-          number: "TEST-" + randomUUID(),
-        },
-      });
-      try {
-        await expect(processOne(i)).rejects.toMatchObject({ code: "P2002" });
-        expect(await meter(i.equipmentId)).toBe("100");
-        expect(
-          await db.operatorTimesheet.count({ where: { jobId: i.jobId } }),
-        ).toBe(0);
-      } finally {
-        await db.invoice.delete({ where: { id: existing.id } });
-      }
       await db.resourceAllocation.updateMany({
         where: { bookingId: i.bookingId },
         data: { status: "RELEASED" },
       });
-      await expect(processOne(i)).rejects.toThrow("eligible");
-      await checkClean(i);
+      await expect(check(i)).rejects.toThrow("eligible");
+      await db.resourceAllocation.updateMany({
+        where: { bookingId: i.bookingId },
+        data: { status: "ACTIVE" },
+      });
+      const l = await complete(i);
+      await db.invoiceLine.update({
+        where: { id: l.id },
+        data: { unitPrice: "1" },
+      });
+      await issue(l.invoiceId).expect(409);
+      expect((await lineFor(i.jobId)).invoice.status).toBe("DRAFT");
     });
-    it("handles concurrent deliveries, later meter changes and conflicting retries", async () => {
-      const input = await fixture("ACRE");
-      await Promise.all([processOne(input), processOne(input)]);
-      const l = await lineFor(input.jobId);
+    it("preserves per-acre rates after later price and meter changes", async () => {
+      const i = await fixture("ACRE");
+      const l = await complete(i);
       expect(l.quantity.toFixed()).toBe("2.125");
       await db.equipment.update({
-        where: { id: input.equipmentId },
+        where: { id: i.equipmentId },
         data: { engineHours: "130" },
       });
-      const code = "TEST-" + input.equipmentId.slice(0, 12);
+      const code = "TEST-" + i.equipmentId.slice(0, 12);
       await saveProfile(
         db,
-        input.equipmentId,
+        i.equipmentId,
         code,
         {
           rate: { unit: "ACRE", amount: "995.50" },
@@ -390,28 +389,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
         false,
       );
       try {
-        await processOne(input);
-        expect(await meter(input.equipmentId)).toBe("130");
-        await expect(
-          processOne({ ...input, operatorWorkingHours: "4.25" }),
-        ).rejects.toThrow();
-        await expect(
-          processOne({ ...input, appliedRentalRate: "999.99" }),
-        ).rejects.toThrow();
+        await processOne(i);
+        expect(await meter(i.equipmentId)).toBe("130");
         expect(
-          await db.invoice.count({ where: { issueKey: l.invoice.issueKey } }),
-        ).toBe(1);
-        expect(
-          await db.operatorTimesheet.count({ where: { jobId: input.jobId } }),
-        ).toBe(1);
-        expect(
-          await db.auditLog.count({
-            where: { entityId: l.invoiceId, action: "finance.invoice_issued" },
-          }),
-        ).toBe(1);
-        const detail = (await owner.get(base + "/" + l.invoiceId).expect(200))
-          .body.data;
-        expect(detail.lines[0]).toMatchObject({
+          (await owner.get(base + "/" + l.invoiceId).expect(200)).body.data
+            .lines[0],
+        ).toMatchObject({
           unit: "ACRE",
           unitPrice: "850.25",
           amount: "1806.78",
@@ -441,62 +424,57 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
         { appliedRentalRate: "850" },
         { operatorWorkingHours: "5" },
       ]) {
-        await expect(processOne({ ...i, ...bad })).rejects.toThrow();
+        await expect(check({ ...i, ...bad })).rejects.toThrow();
       }
-      await db.job.update({
-        where: { id: i.jobId },
-        data: { startMeter: "99", endMeter: "104" },
-      });
-      await expect(
-        processOne({ ...i, startMeter: "99", endMeter: "104" }),
-      ).rejects.toThrow("meter");
-      await db.job.update({
-        where: { id: i.jobId },
-        data: { startMeter: "100", endMeter: "105" },
-      });
       await db.booking.update({
         where: { id: i.bookingId },
         data: { appliedRentalRate: null },
       });
-      await expect(processOne(i)).rejects.toThrow("rate");
+      await expect(check(i)).rejects.toThrow("rate");
       await db.booking.update({
         where: { id: i.bookingId },
         data: { appliedRentalRate: "850.25", status: "CANCELLED" },
       });
-      await expect(processOne(i)).rejects.toThrow("eligible");
+      await expect(check(i)).rejects.toThrow("eligible");
       await db.farmerConfirmation.update({
         where: { jobId: i.jobId },
         data: { status: "DISPUTED" },
       });
-      await expect(processOne(i)).rejects.toThrow("acknowledgement");
+      await expect(check(i)).rejects.toThrow("acknowledgement");
       await checkClean(i);
     }, 15000);
-    it("groups distinct jobs only once and detects reused or duplicate lines", async () => {
-      const a = await fixture(),
-        b = await fixture("ACRE");
-      await expect(batch([a, a])).rejects.toThrow("distinct");
-      const id = await batch([a, b]);
-      expect(await batch([b, a])).toBe(id);
-      expect(await db.invoiceLine.count({ where: { invoiceId: id } })).toBe(2);
-      await expect(processOne(a)).rejects.toThrow();
-      const detail = (await owner.get(base + "/" + id).expect(200)).body.data;
+    it("issues a consolidated same-farmer draft and preserves unique job links", async () => {
+      const a = await complete(await fixture()),
+        b = await complete(await fixture("ACRE"));
+      await db.invoiceLine.update({
+        where: { id: b.id },
+        data: { invoiceId: a.invoiceId },
+      });
+      await issue(a.invoiceId).expect(200);
+      await issue(b.invoiceId).expect(409);
+      const detail = (await owner.get(base + "/" + a.invoiceId).expect(200))
+        .body.data;
       expect(detail.lines).toHaveLength(2);
       expect(detail.total).toBe("5420.34");
+      await db.invoice.delete({ where: { id: b.invoiceId } });
     });
-    it("serializes two distinct jobs competing for the same meter", async () => {
-      const one = await fixture(),
-        two = await fixture("HOUR", one.equipmentId);
-      const results = await Promise.allSettled([
-        processOne(one),
-        processOne(two),
-      ]);
-      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-      expect(await meter(one.equipmentId)).toBe("105");
-      expect(
-        await db.invoiceLine.count({
-          where: { jobId: { in: [one.jobId, two.jobId] } },
-        }),
-      ).toBe(1);
+    it("rejects a meter below the recorded end and a conflicting timesheet", async () => {
+      const i = await fixture();
+      const l = await complete(i);
+      await db.equipment.update({
+        where: { id: i.equipmentId },
+        data: { engineHours: "104" },
+      });
+      await issue(l.invoiceId).expect(409);
+      await db.equipment.update({
+        where: { id: i.equipmentId },
+        data: { engineHours: "105" },
+      });
+      await db.operatorTimesheet.update({
+        where: { jobId: i.jobId },
+        data: { hours: "4.25" },
+      });
+      await issue(l.invoiceId).expect(409);
     });
     it("scopes lists, summaries, details and voids, and counts only posted allocations", async () => {
       const i = await fixture();

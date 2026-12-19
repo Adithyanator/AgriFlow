@@ -1,3 +1,4 @@
+import { api } from "@/lib/api";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -219,6 +220,15 @@ export function InvoiceDetails({
   id: string;
 }) {
   const account = useAccount();
+  const cache = useQueryClient();
+  const issue = useMutation({
+    mutationFn: () => api("invoices/" + id + "/issue", {}),
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: ["invoices"] });
+      toast.success("Invoice issued");
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const [show, setShow] = useState(false);
   const query = useQuery({
     queryKey: ["invoices", account.id, account.role, "detail", id],
@@ -238,6 +248,21 @@ export function InvoiceDetails({
         <PageHeader page={page}>
           {bill && !query.error && (
             <div className="flex gap-2 flex-wrap">
+              {account.role === "OWNER" && bill.status === "DRAFT" && (
+                <Button
+                  disabled={issue.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Issue this verified invoice and make it payable?",
+                      )
+                    )
+                      issue.mutate();
+                  }}
+                >
+                  Issue invoice
+                </Button>
+              )}
               {bill.canVoid && (
                 <PermissionGuard resource="invoices">
                   <Button variant="outline" onClick={() => setShow(true)}>

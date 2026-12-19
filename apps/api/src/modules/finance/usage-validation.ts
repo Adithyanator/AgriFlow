@@ -16,6 +16,7 @@ export const source = {
           service: { select: { name: true, unit: true } },
         },
       },
+      equipment: { select: { engineHours: true, isAttachment: true } },
       operator: { select: { userId: true } },
       attachment: { select: { isAttachment: true } },
     },
@@ -124,7 +125,7 @@ function verifyIdentity(job: SourceJob, input: CompletedJob) {
 }
 
 export function verifyUsage(job: SourceJob, input: CompletedJob) {
-  const actorId = verifyIdentity(job, input);
+  verifyIdentity(job, input);
   const allocation = job.allocation,
     booking = allocation.booking;
   const { startedAt, finishedAt, startMeter, endMeter, actualArea } = job;
@@ -188,7 +189,6 @@ export function verifyUsage(job: SourceJob, input: CompletedJob) {
     );
   return {
     jobId: job.id,
-    actorId,
     operatorId: allocation.operatorId,
     farmerId: booking.field.farmerId,
     equipmentId: allocation.equipmentId,
@@ -199,30 +199,5 @@ export function verifyUsage(job: SourceJob, input: CompletedJob) {
     rate,
     worked,
     description: booking.service.name + " · " + booking.service.unit,
-    evidence: {
-      allocationId: allocation.id,
-      bookingId: booking.id,
-      farmerId: booking.field.farmerId,
-      operatorId: allocation.operatorId,
-      equipmentId: allocation.equipmentId,
-      attachmentId: allocation.attachmentId,
-      fieldId: booking.fieldId,
-      serviceId: booking.serviceId,
-      unit: booking.service.unit,
-      rate: rate.toFixed(2),
-      start: startMeter.toFixed(4),
-      end: endMeter.toFixed(4),
-      actualArea: actualArea.toFixed(4),
-      approved: approved.toFixed(4),
-      billable: billable.toFixed(4),
-      worked: worked.toFixed(4),
-      startedAt: startedAt.toISOString(),
-      finishedAt: finishedAt.toISOString(),
-      completedAt: input.completedAt
-        ? new Date(input.completedAt).toISOString()
-        : null,
-      fuelIds,
-      fuelCost: fuel.toFixed(2),
-    },
   };
 }
