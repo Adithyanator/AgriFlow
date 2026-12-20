@@ -68,6 +68,17 @@ it.skipIf(process.env.RUN_DB_TESTS !== "true")(
       expect(
         (await db.tool.findUniqueOrThrow({ where: { id: toolId } })).status,
       ).toBe("REPAIR");
+      await agent
+        .post("/api/v1/tools/" + toolId + "/clear")
+        .send({ key: randomUUID(), notes: "Handle replaced and tested" })
+        .expect(200);
+      expect(
+        (await db.tool.findUniqueOrThrow({ where: { id: toolId } })).status,
+      ).toBe("AVAILABLE");
+      await agent
+        .post("/api/v1/tools/" + toolId + "/clear")
+        .send({ key: randomUUID(), notes: "Duplicate clear" })
+        .expect(409);
       const b = await db.invoice.findUniqueOrThrow({
         where: { issueKey: "rental-" + rentalId },
       });

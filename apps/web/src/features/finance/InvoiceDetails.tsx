@@ -2,8 +2,9 @@ import { api } from "@/lib/api";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, Smartphone } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/lib/i18n";
 import { useAccount } from "@/features/auth/hooks";
 import { PermissionGuard } from "@/components/navigation/guards";
 import { PageHeader } from "@/components/shared/display";
@@ -235,15 +236,31 @@ export function InvoiceDetails({
     queryFn: () => fetchBill(id),
   });
   const bill = query.data?.data;
+  const { t } = useLanguage();
+  const upiParams =
+    bill &&
+    bill.status !== "DRAFT" &&
+    bill.status !== "VOID" &&
+    bill.outstanding &&
+    Number(bill.outstanding) > 0
+      ? new URLSearchParams({
+          pn: "Dharti Agri Rentals",
+          am: bill.outstanding,
+          cu: "INR",
+          tn: bill.number,
+        }).toString()
+      : "";
   return (
     <div className="stack gap-5">
       <div className="print:hidden stack gap-4">
         <Link
           className="inline-flex gap-2 items-center font-semibold text-primary"
-          to="/finance/invoices"
+          to={
+            account.role === "FARMER" ? "/farmer/invoices" : "/finance/invoices"
+          }
         >
           <ArrowLeft size={16} />
-          Invoices
+          {account.role === "FARMER" ? "My Bills" : "Invoices"}
         </Link>
         <PageHeader page={page}>
           {bill && !query.error && (
@@ -281,7 +298,28 @@ export function InvoiceDetails({
       {query.error ? (
         <ErrorState error={query.error} retry={() => void query.refetch()} />
       ) : bill ? (
-        <InvoicePaper bill={bill} />
+        <>
+          <InvoicePaper bill={bill} />
+          {upiParams && (
+            <section className="panel p-4 sm:p-5 print:hidden flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base">
+                  Pay {money(bill.outstanding)} via UPI
+                </h2>
+                <p className="muted">
+                  Opens your installed UPI app with {bill.number} and amount
+                  pre-filled. Record the external UPI reference in Payments.
+                </p>
+              </div>
+              <Button asChild variant="outline">
+                <a href={"upi://pay?" + upiParams}>
+                  <Smartphone size={16} />
+                  {t("Open in UPI App")}
+                </a>
+              </Button>
+            </section>
+          )}
+        </>
       ) : (
         <LoadingSkeleton />
       )}

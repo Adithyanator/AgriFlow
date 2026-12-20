@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAccount } from "@/features/auth/hooks";
 import { Action, Workspace } from "../maintenance/Workspace";
-import { PageHeader } from "@/components/shared/display";
+import { PageHeader, StatusBadge } from "@/components/shared/display";
 import type { FeaturePage } from "./types";
 import { billDate } from "../finance/invoice-display";
 import "../finance/invoice-print.css";
@@ -46,12 +46,24 @@ export function Page({ page }: { page: FeaturePage }) {
           <>
             <div className="print:hidden stack gap-3">
               <PageHeader page={page} />
-              <nav className="flex gap-4 flex-wrap text-primary">
-                {["", "rentals", "checkout", "returns", "overdue"].map((s) => (
-                  <Link key={s} to={"/tools" + (s ? "/" + s : "")}>
-                    {s || "Inventory"}
-                  </Link>
-                ))}
+              <nav className="flex gap-1 flex-wrap border-b">
+                {["", "rentals", "checkout", "returns", "overdue"].map((s) => {
+                  const active = (s || "tools") === mode;
+                  return (
+                    <Link
+                      key={s}
+                      to={"/tools" + (s ? "/" + s : "")}
+                      className={
+                        "px-3.5 py-2.5 text-sm font-medium capitalize min-h-11 inline-flex items-center " +
+                        (active
+                          ? "border-b-2 border-primary text-primary font-semibold"
+                          : "text-secondary hover:text-foreground")
+                      }
+                    >
+                      {s || "Inventory"}
+                    </Link>
+                  );
+                })}
               </nav>
               {mode === "tools" && (
                 <>
@@ -66,11 +78,28 @@ export function Page({ page }: { page: FeaturePage }) {
                       ]}
                     />
                   )}
-                  {d.tools.map((t) => (
-                    <p key={t.id} className="panel p-4">
-                      {t.code} · {t.name} · {t.status}
-                    </p>
-                  ))}
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {d.tools.map((t) => (
+                      <div key={t.id} className="panel p-4 stack gap-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <strong className="text-foreground">
+                              {t.code}
+                            </strong>
+                            <p className="muted">{t.name}</p>
+                          </div>
+                          <StatusBadge status={t.status} />
+                        </div>
+                        {owner && t.status === "REPAIR" && (
+                          <Action
+                            title="Clear for service"
+                            path={"tools/" + t.id + "/clear"}
+                            fields={[["notes", "Repair verification notes"]]}
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </>
               )}
               {mode === "checkout" && (

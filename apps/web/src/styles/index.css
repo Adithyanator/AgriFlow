@@ -1,26 +1,27 @@
 @import "tailwindcss";
 @theme static {
-  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
-  --color-primary: #166534;
-  --color-accent: #714b67;
-  --color-background: #f8faf8;
+  --font-sans: Inter, "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
+  --color-primary: #174d38;
+  --color-accent: #805d3a;
+  --color-gold: #d6a342;
+  --color-background: #f8f7f2;
   --color-surface: #ffffff;
-  --color-foreground: #17251b;
-  --color-secondary: #64748b;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
-  --color-info: #2563eb;
-  --color-border: #dfe6e1;
-  --color-muted: #eef3ef;
-  --color-tint: #e2f3e6;
-  --color-deep: #103d2c;
+  --color-foreground: #202923;
+  --color-secondary: #4a594e;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #1d4ed8;
+  --color-border: #d7dfd5;
+  --color-muted: #eef2ea;
+  --color-tint: #e5eee5;
+  --color-deep: #0e3325;
 }
 @layer base {
   * {
     border-color: var(--color-border);
   }
   body {
-    @apply text-sm bg-background text-foreground antialiased;
+    @apply text-[15px] leading-relaxed bg-background text-foreground antialiased;
   }
   button:not(:disabled),
   select {
@@ -32,22 +33,29 @@
   input:not([type="checkbox"]),
   select,
   textarea {
-    @apply rounded-lg border bg-white px-3 py-2 min-h-10 max-w-full min-w-0;
+    @apply rounded-lg border bg-white px-3.5 py-2.5 min-h-11 max-w-full min-w-0 text-foreground;
   }
-  input::placeholder {
-    @apply text-secondary;
+  input[type="checkbox"] {
+    @apply size-5 accent-primary rounded shrink-0;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-secondary/80;
   }
   label {
-    @apply font-medium;
+    @apply font-semibold text-foreground;
   }
   h1 {
-    @apply text-2xl md:text-[28px] font-bold tracking-tight leading-tight;
+    @apply text-2xl md:text-[30px] font-bold tracking-tight leading-tight text-foreground;
   }
   h2 {
-    @apply text-base font-semibold;
+    @apply text-lg font-semibold tracking-tight text-foreground;
+  }
+  h3 {
+    @apply text-base font-semibold text-foreground;
   }
   th {
-    @apply font-semibold text-xs text-secondary text-left bg-background;
+    @apply font-semibold text-xs uppercase tracking-wider text-secondary text-left bg-muted/70;
   }
   td,
   th {
@@ -57,15 +65,18 @@
     @apply border-b-0;
   }
   dialog {
-    @apply m-auto max-h-[90dvh] w-[min(94vw,30rem)] rounded-2xl p-6 text-foreground bg-white shadow-xl;
+    @apply m-auto max-h-[90dvh] w-[min(94vw,32rem)] rounded-2xl p-6 text-foreground bg-white shadow-xl border;
   }
   dialog::backdrop {
-    background: rgb(15 33 24 / 0.4);
+    background: rgb(14 51 37 / 0.45);
   }
 }
 @layer components {
   .panel {
-    @apply bg-surface border rounded-xl shadow-[0_1px_2px_rgb(16_61_44/0.035)];
+    @apply bg-surface border rounded-xl shadow-[0_1px_3px_rgb(23_77_56/0.06)];
+  }
+  .passbook-sheet {
+    @apply bg-[#fffdf8] border border-accent/25 rounded-xl shadow-[0_1px_3px_rgb(128_93_58/0.08)];
   }
   .muted {
     @apply text-secondary text-sm;
@@ -74,12 +85,16 @@
     @apply grid gap-4 min-w-0;
   }
   .eyebrow {
-    @apply text-xs uppercase tracking-widest font-semibold text-secondary;
+    @apply text-[11px] uppercase tracking-widest font-semibold text-secondary;
+  }
+  .hindi-sub {
+    @apply text-xs font-medium text-secondary;
   }
   .mobile-work button,
-  .mobile-work input,
+  .mobile-work input:not([type="checkbox"]),
+  .mobile-work select,
   .mobile-work nav[aria-label="Modules"] a {
-    @apply min-h-11;
+    @apply min-h-12;
   }
 }
 .fc {

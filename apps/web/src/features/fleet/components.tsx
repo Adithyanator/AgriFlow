@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Boxes,
   CalendarCheck,
@@ -149,6 +149,7 @@ export function FleetTable({
   assets: Equipment[];
   prices: boolean;
 }) {
+  const navigate = useNavigate();
   return (
     <div className="panel overflow-x-auto [overflow-wrap:anywhere]">
       <table aria-label="Equipment" className="w-full max-lg:block">
@@ -174,7 +175,16 @@ export function FleetTable({
             return (
               <tr
                 key={asset.id}
-                className="max-lg:grid max-lg:grid-cols-2 max-lg:gap-y-3 max-lg:p-4 max-lg:border-b last:border-b-0 hover:bg-background max-lg:[&_td]:border-0 max-lg:[&_td]:p-0"
+                onClick={(e) => {
+                  if (
+                    e.target instanceof HTMLElement &&
+                    e.target.closest("a, button")
+                  )
+                    return;
+                  navigate("/fleet/" + asset.id);
+                }}
+                title="Click to open equipment details"
+                className="cursor-pointer max-lg:grid max-lg:grid-cols-2 max-lg:gap-y-3 max-lg:p-4 max-lg:border-b last:border-b-0 hover:bg-tint/75 active:bg-tint transition-colors max-lg:[&_td]:border-0 max-lg:[&_td]:p-0"
               >
                 <td className="max-lg:col-span-2 min-w-0">
                   <Link

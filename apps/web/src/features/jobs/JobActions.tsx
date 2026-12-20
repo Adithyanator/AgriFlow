@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type { Row } from "@agriflow/shared";
 import type { PageSpec } from "@/config/pages";
 import { api } from "@/lib/api";
+import { Phone } from "lucide-react";
 import { FormField, PhotoCapture } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, ActivityTimeline } from "@/components/shared/display";
@@ -16,6 +17,7 @@ type Proof = {
   status: string;
   farmerId: string;
   farmer: string;
+  farmerPhone?: string;
   field: string;
   village: string;
   equipmentId: string;
@@ -112,9 +114,20 @@ function FieldProof({ id }: { id: string }) {
             </div>
             <StatusBadge status={job.status} />
           </div>
-          <p className="mt-3">
-            {job.farmer} · {job.field} · {job.village}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p>
+              {job.farmer} · {job.field} · {job.village}
+            </p>
+            {job.farmerPhone && (
+              <a
+                href={"tel:" + job.farmerPhone}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 px-3 py-1.5 text-sm font-semibold text-white transition-colors"
+              >
+                <Phone size={15} />
+                Call {job.farmerPhone}
+              </a>
+            )}
+          </div>
         </div>
         <div className="p-5 grid sm:grid-cols-2 gap-4">
           <div>

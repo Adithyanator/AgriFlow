@@ -20,7 +20,7 @@ export const routes = [
   {
     path: "/finance/invoices/:id",
     title: "Invoice Details",
-    roles: ["OWNER"],
+    roles: ["OWNER", "FARMER"],
     resource: "invoices",
     description: "Verify job line items, tax settings and payment allocations.",
     columns: [

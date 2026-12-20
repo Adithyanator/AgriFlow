@@ -100,6 +100,37 @@ rentals.post(
     },
   ),
 );
+rentals.post(
+  "/tools/:id/clear",
+  authorize("tools", true),
+  (req, _res, next) => {
+    req.body = { ...req.body, toolId: id.parse(req.params.id) };
+    next();
+  },
+  command(
+    z.strictObject({
+      key: id,
+      toolId: id,
+      notes: note,
+    }),
+    async (tx, user, p) => {
+      owner(user);
+      ensure(
+        (
+          await tx.tool.updateMany({
+            where: { id: p.toolId, status: "REPAIR" },
+            data: { status: "AVAILABLE" },
+          })
+        ).count,
+        "Tool is not in repair.",
+      );
+      await audit(tx, user, "Tool", p.toolId, "tools.cleared", {
+        notes: p.notes,
+      });
+      return { toolId: p.toolId, status: "AVAILABLE" };
+    },
+  ),
+);
 export const checkout = z
   .strictObject({
     key: id,

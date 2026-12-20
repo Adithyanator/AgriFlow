@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/forms";
 import { FormDialog, DetailDrawer } from "@/components/shared/dialogs";
 import { AppSidebar } from "./AppSidebar";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useLanguage } from "@/lib/i18n";
 export function MobileNavigation() {
   const [open, set] = useState(false);
   return (
@@ -56,6 +58,7 @@ export function TopNavbar() {
   const account = useAccount(),
     cache = useQueryClient(),
     navigate = useNavigate();
+  const { t, hint } = useLanguage();
   const [dialog, set] = useState(""),
     [q, search] = useState("");
   const results = allowedPages(account.role).filter((p) =>
@@ -71,29 +74,31 @@ export function TopNavbar() {
     }
   }
   return (
-    <div className="sticky top-0 z-20 border-b bg-white flex gap-2 sm:gap-4 h-17 items-center px-3 sm:px-7">
+    <div className="sticky top-0 z-20 border-b bg-surface/95 backdrop-blur-xs flex gap-2 sm:gap-3 h-17 items-center px-3 sm:px-7">
       <MobileNavigation />
       <button
-        className="inline-flex gap-2 items-center text-secondary text-sm mr-auto"
+        className="inline-flex gap-2.5 items-center text-secondary text-sm mr-auto min-h-11 px-3 rounded-lg border bg-background hover:bg-tint/50 transition-colors"
         aria-label="Search pages"
+        title={hint("Search pages…")}
         onClick={() => set("Search pages")}
       >
         <Search size={18} />
-        <span className="hidden sm:block">Search pages…</span>
+        <span className="hidden sm:block">{t("Search pages…")}</span>
       </button>
+      <LanguageSwitcher />
       <NotificationBell />
       <button
-        className="flex gap-2 items-center border-l pl-3"
+        className="flex gap-2.5 items-center border-l pl-3 min-h-11 rounded-r-lg hover:bg-background/80 pr-2 transition-colors"
         aria-label="Account menu"
         onClick={() => set("Account")}
       >
-        <span className="rounded-full size-9 bg-accent/10 text-accent font-bold grid place-items-center">
+        <span className="rounded-full size-9 bg-accent/15 text-accent font-bold grid place-items-center border border-accent/25">
           {account.name
             .split(" ")
             .map((v) => v[0])
             .slice(0, 2)}
         </span>
-        <span className="text-left hidden sm:block font-semibold">
+        <span className="text-left hidden sm:block font-semibold text-sm">
           {account.name}
           <span className="block text-xs font-normal text-secondary">
             {human(account.role)}
@@ -106,11 +111,11 @@ export function TopNavbar() {
           {dialog === "Account" ? (
             <div className="stack">
               <Link to="/profile" onClick={() => set("")}>
-                My Profile
+                {t("My Profile")}
               </Link>
               <Button variant="outline" onClick={signOut}>
                 <LogOut />
-                Sign out
+                {t("Sign out")}
               </Button>
             </div>
           ) : (
@@ -126,9 +131,10 @@ export function TopNavbar() {
                   className="hover:underline"
                   key={p.path}
                   to={p.path}
+                  title={p.description}
                   onClick={() => set("")}
                 >
-                  {p.title}
+                  {t(p.title)}
                 </Link>
               ))}
             </div>

@@ -143,15 +143,23 @@ export function Page({ page }: { page: FeaturePage }) {
                     />
                   )}
                   {owner && t.status === "REVIEW" && (
-                    <Action
-                      title="Verify successful repair"
-                      path="maintenance/task"
-                      values={{ action: "verify", taskId: t.id }}
-                      fields={[
-                        ["notes", "Inspection findings"],
-                        ["cost", "Labour cost excluding parts (₹)", "money"],
-                      ]}
-                    />
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <Action
+                        title="Verify successful repair"
+                        path="maintenance/task"
+                        values={{ action: "verify", taskId: t.id }}
+                        fields={[
+                          ["notes", "Inspection findings"],
+                          ["cost", "Labour cost excluding parts (₹)", "money"],
+                        ]}
+                      />
+                      <Action
+                        title="Request rework"
+                        path="maintenance/task"
+                        values={{ action: "rework", taskId: t.id }}
+                        fields={[["notes", "Rework instructions"]]}
+                      />
+                    </div>
                   )}
                   {owner && t.status === "VERIFIED" && (
                     <Link to={"/fleet/" + t.equipment.id}>

@@ -18,6 +18,15 @@ export const routes = [
     columns: ["Field", "Service", "Requested date", "Status"],
   },
   {
+    path: "/farmer/rentals",
+    title: "Tools & Rentals",
+    roles: ["FARMER"],
+    resource: "bookings",
+    description:
+      "Browse available rental tools and machines, and inspect your rental details.",
+    columns: ["Tool", "Status", "Due"],
+  },
+  {
     path: "/farmer/fields",
     title: "My Fields",
     roles: ["FARMER"],
